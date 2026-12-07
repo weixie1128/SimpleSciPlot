@@ -345,7 +345,7 @@
         out += `<path ${yPaths(panel.l + panel.w)} fill="none" stroke="${axis}" stroke-width="${fw}"/>`;
         out += `<line x1="${panel.l}" y1="${panel.t}" x2="${panel.l + panel.w}" y2="${panel.t}" stroke="${axis}" stroke-width="${fw}"/>`;
         out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${fw}"/>`;
-        out += yBreakMarks(yb.model, panel.l, axis, fw) + yBreakMarks(yb.model, panel.l + panel.w, axis, fw);
+        out += yBreakMarks(yb.model, panel.l, axis, fw) + yBreakMarks(yb.model, panel.l + panel.w, axis, fw, 'right');
       } else {
         out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${sw}"/>`;
         out += `<path ${yPaths(panel.l)} fill="none" stroke="${axis}" stroke-width="${sw}"/>`;
@@ -1346,7 +1346,7 @@
       if (s.frameMode === 'box') out += `<line x1="${panel.l}" y1="${panel.t}" x2="${panel.l + panel.w}" y2="${panel.t}" stroke="${frame}" stroke-width="${fw}"/>`;
       if (yb) {
         out += yBreakMarks(yb.model, panel.l, axis, sw);
-        if (s.frameMode === 'lbr' || s.frameMode === 'box') out += yBreakMarks(yb.model, panel.l + panel.w, frame, fw);
+        if (s.frameMode === 'lbr' || s.frameMode === 'box') out += yBreakMarks(yb.model, panel.l + panel.w, frame, fw, 'right');
       }
     }
     yTicks.forEach(v => {
