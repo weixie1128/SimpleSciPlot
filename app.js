@@ -2695,7 +2695,7 @@ function gallerySpecificPropertyHtml(type,id){
     gRange('lineWidth','拟合线粗细',.5,5,.1)
   ])+`<div class="method-badge"><b>当前：</b>${esc(correlationMethodLabel())}；拟合线为普通最小二乘直线。论文方法部分可以照这一行写。</div>`;
   if(id==='stack-mode')return gallerySection('堆叠方式',[gCheck('normalize','百分比堆叠'),gSelect('orientation','方向',[['vertical','纵向'],['horizontal','横向']])]);
-  if(id==='stacked-error')return gallerySection('误差棒与数值标注',[gCheck('stackedShowError','显示误差棒（读取 Error 列）'),gRange('stackedErrorWidth','误差棒粗细',.5,4,.1),gRange('stackedErrorCapWidth','误差棒端线宽',1,10,.5),gColor('stackedErrorColor','误差棒颜色'),gCheck('stackConnector','显示同组分连接线'),...(s.stackConnector?[gColor('stackConnectorColor','连接线颜色'),gRange('stackConnectorWidth','连接线粗细',.5,4,.1)]:[]),gCheck('stackedShowValue','在每段内标注数值'),gRange('stackedValueSize','数值字号',8,24,1),gSelect('stackedValueWeight','数值字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gSelect('stackedValueColorMode','数值颜色',[['auto','自动黑白对比'],['custom','统一自定义']]),...(s.stackedValueColorMode==='custom'?[gColor('stackedValueColor','自定义数值颜色')]:[]),gRange('stackedValueDecimals','数值小数位',0,4,1)])+`<div class="method-badge">误差棒按整柱合计（各段误差平方和开根）画在柱顶；数值标注在每段中心。同组分连接线把同一分段的顶边在相邻柱子之间连起来。</div>`;
+  if(id==='stacked-error')return gallerySection('误差棒与数值标注',[gCheck('stackedShowError','显示误差棒（读取 Error 列）'),gRange('stackedErrorWidth','误差棒粗细',.5,4,.1),gRange('stackedErrorCapWidth','误差棒端线宽',1,10,.5),gColor('stackedErrorColor','误差棒颜色'),gCheck('stackConnector','显示同组分连接线'),...(s.stackConnector?[gColor('stackConnectorColor','连接线颜色'),gRange('stackConnectorWidth','连接线粗细',.5,4,.1)]:[]),gCheck('stackedShowValue','在每段内标注数值'),gRange('stackedValueSize','数值字号',8,24,1),gSelect('stackedValueWeight','数值字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gSelect('stackedValueColorMode','数值颜色',[['auto','自动黑白对比'],['custom','统一自定义']]),...(s.stackedValueColorMode==='custom'?[gColor('stackedValueColor','自定义数值颜色')]:[]),gRange('stackedValueDecimals','数值小数位',0,4,1)])+`<div class="method-badge">误差棒按整柱合计（各段误差平方和开根）画在柱顶；数值标注在每段中心。同组分连接线沿每根柱子的分段顶边横穿，并在柱间空隙连到下一根柱子。</div>`;
   if(id==='pie-label'){
     const mode=s.pieLabelMode||'inside';
     const sections=[
@@ -5637,17 +5637,18 @@ function yBreakModel(s,p,axisMin,axisMax){
     for(let i=0;i<layout.length-1;i++){const a=layout[i],b=layout[i+1];if(n>a.max&&n<b.min)return (a.yTop+b.yBottom)/2}
     return p.t+p.h;
   };
-  const ticks=[];
-  // 刻度数量随像素高度自适应。断口下方的「下段最大值」不标数值，
-  // 断口处只保留上段最小值那一个数字，避免刻度被断轴斜杠压住。
-  layout.forEach((L,i)=>{
+  // 刻度数量随像素高度自适应；断口两侧一律不标数值（用户要求断口处不出现数字），
+  // 只保证整条轴的上下端点各有一个刻度。
+  const rawTicks=[];
+  layout.forEach(L=>{
     const n=Math.max(2,Math.min(5,Math.round(L.h/40)+1));
-    let ts=makeTicks(L.min,L.max,null,n);
-    if(!ts.some(v=>Math.abs(v-L.min)<1e-9))ts.unshift(L.min);
-    if(i===layout.length-1&&!ts.some(v=>Math.abs(v-L.max)<1e-9))ts.push(L.max);
-    if(i<layout.length-1)ts=ts.filter(v=>Math.abs(v-L.max)>1e-9);
-    ts.forEach(v=>ticks.push({v,y:map(v)}));
+    makeTicks(L.min,L.max,null,n).forEach(v=>rawTicks.push({v,y:map(v)}));
   });
+  const edgeYs=layout.slice(1).flatMap((L,i)=>[layout[i].yTop,L.yBottom]);
+  let ticks=rawTicks.filter(t=>Math.abs(t.v-axisMin)<1e-9||Math.abs(t.v-axisMax)<1e-9||!edgeYs.some(y=>Math.abs(y-t.y)<5));
+  if(!ticks.some(t=>Math.abs(t.v-axisMin)<1e-9))ticks.unshift({v:axisMin,y:map(axisMin)});
+  if(!ticks.some(t=>Math.abs(t.v-axisMax)<1e-9))ticks.push({v:axisMax,y:map(axisMax)});
+  ticks.sort((a,b)=>a.v-b.v);
   return{ranges,segs:layout,map,ticks,gap,clipRects:layout.map(L=>({x:p.l,y:L.yTop,width:p.w,height:L.h})),breaks:layout.slice(1).map((L,i)=>({y1:layout[i].yTop,y2:L.yBottom,center:(layout[i].yTop+L.yBottom)/2}))};
 }
 function yBreakClipDefs(model,uid){
@@ -5656,10 +5657,11 @@ function yBreakClipDefs(model,uid){
 }
 function yBreakMarks(model,x,color,width,dir){
   if(!model||!model.breaks.length)return'';
-  // 断轴斜杠只向坐标轴外侧伸出，不进入数据区，避免被数据柱压住。
-  const k=dir==='right'?1:-1,dy=4;
-  const d=model.breaks.map(b=>`M${x+k*13},${b.y1+dy} L${x-k*1},${b.y1-dy} M${x+k*13},${b.y2+dy} L${x-k*1},${b.y2-dy}`).join(' ');
-  return`<g stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="square"><path d="${d}"/></g>`;
+  // 斜杠正中穿过断口两端的轴线端点（向内外各伸一段），保证与 Y 轴连在一起；
+  // 右边框镜像成反向斜杠。
+  const k=dir==='right'?-1:1,dx=8,dy=5;
+  const d=model.breaks.map(b=>`M${x-k*dx},${b.y1+dy} L${x+k*dx},${b.y1-dy} M${x-k*dx},${b.y2+dy} L${x+k*dx},${b.y2-dy}`).join(' ');
+  return`<g stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round"><path d="${d}"/></g>`;
 }
 function yBreakAxisPaths(model,x){
   if(!model)return'';
@@ -6015,7 +6017,7 @@ function galleryStacked(W,H){
     const totalErr=(()=>{const te=Number(catRows.find(r=>r.totalError!=null)?.totalError)||0;if(te)return te;const segErr=comps.map(c=>{const r=catRows.find(x=>x.Component===c),e=Math.abs(Number(r?.Error)||0);return s.normalize?(totals[cat]?e/totals[cat]*100:0):e}).filter(Number.isFinite);return Math.sqrt(segErr.reduce((a,b)=>a+b*b,0))})();
     if(totalErr>0){const yT=yMap((s.normalize?100:totals[cat])+totalErr),yB=yMap(s.normalize?100:totals[cat]),ew=Number(s.stackedErrorWidth)||1,cap=Number(s.stackedErrorCapWidth)||ew*2.4,c=s.stackedErrorColor||'#263238';eb+=`<line data-gobject="error-bars" x1="${x}" y1="${yB}" x2="${x}" y2="${Math.min(yT,yB)}" stroke="${c}" stroke-width="${ew}"/><line data-gobject="error-bars" x1="${x-cap/2}" y1="${Math.min(yT,yB)}" x2="${x+cap/2}" y2="${Math.min(yT,yB)}" stroke="${c}" stroke-width="${ew}"/>`}
   });out+=`<g data-gobject="error-bars" class="chart-object">${eb}</g>`}
-  if(s.stackConnector&&comps.length>1){const cc=s.stackConnectorColor||'#333333',clw=Math.max(.4,Number(s.stackConnectorWidth)||1);let cd='';for(let j=0;j<comps.length-1;j++){const pts=[];cats.forEach((cat,i)=>{const cum=comps.slice(0,j+1).reduce((sum,c)=>{const r=state.gallery.rows.find(x=>x.Category===cat&&x.Component===c);const v=r?r.Value:0;return sum+(s.normalize?(totals[cat]?v/totals[cat]*100:0):v)},0);pts.push([p.l+(i+.5)*xStep,yMap(cum)])});if(pts.length>1)cd+=`<path d="${pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(2)+','+q[1].toFixed(2)).join(' ')}" fill="none" stroke="${cc}" stroke-width="${clw}" stroke-linejoin="round" stroke-linecap="round"/>`}if(cd)out+=`<g data-gobject="stack-connector" class="chart-object">${cd}</g>`}
+  if(s.stackConnector&&comps.length>1){const cc=s.stackConnectorColor||'#333333',clw=Math.max(.4,Number(s.stackConnectorWidth)||1),hb=Math.min(78,xStep*.68)/2;let cd='';for(let j=0;j<comps.length-1;j++){let d='';cats.forEach((cat,i)=>{const cum=comps.slice(0,j+1).reduce((sum,c)=>{const r=state.gallery.rows.find(x=>x.Category===cat&&x.Component===c);const v=r?r.Value:0;return sum+(s.normalize?(totals[cat]?v/totals[cat]*100:0):v)},0),y=yMap(cum).toFixed(2),cx=p.l+(i+.5)*xStep,xl=(cx-hb).toFixed(2),xr=(cx+hb).toFixed(2);d+=d?`L${xl},${y}L${xr},${y}`:`M${xl},${y}L${xr},${y}`});if(d)cd+=`<path d="${d}" fill="none" stroke="${cc}" stroke-width="${clw}" stroke-linejoin="round" stroke-linecap="butt"/>`}if(cd)out+=`<g data-gobject="stack-connector" class="chart-object">${cd}</g>`}
   if(yb)out+='</g>';
   return out;
 }
