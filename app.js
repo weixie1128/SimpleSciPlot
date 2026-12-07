@@ -413,6 +413,7 @@ const defaultGallerySettings = {
   heatmapPalette:'greenMagenta',heatmapShowValues:true,heatmapCellGap:1,heatmapLowColor:'#CE5FA5',heatmapMidColor:'#D9D4C1',heatmapHighColor:'#58B66D',heatmapDiagonalColor:'#236B51',heatmapValueSize:10,heatmapXLabelSize:11,heatmapYLabelSize:11,heatmapColorBar:true,heatmapColorBarOrientation:'horizontal',heatmapCluster:'none',heatmapShowDendrogram:false,heatmapGridStroke:'#ffffff',heatmapGridStrokeWidth:.8,
   radarGridWidth:1,radarPointSize:3,radarFill:true,radarShowMarkers:true,radarLevels:4,radarMin:'auto',radarMax:'auto',radarLabelOffset:30,radarShowTickLabels:true,radarTickDecimals:'auto',radarTickLabelSize:11,radarTickLabelPosition:'top',radarTickLabelOffset:10,radarTheme:'rose',radarGradientMode:'radial',radarGridColor:'#c8aebc',radarSpokeColor:'#9e8794',radarGridWidth:.9,radarSpokeWidth:1.15,radarBandMode:'theme-gradient',radarSmartHighlight:true,radarHighlightThreshold:0,radarHighlightStrength:.24,
   stackedShowError:false,stackedShowValue:false,stackedValueSize:12,stackedValueWeight:600,stackedValueColorMode:'auto',stackedValueColor:'#ffffff',stackedValueDecimals:1,stackedErrorWidth:1,stackedErrorCapWidth:2.4,stackedErrorColor:'#263238',stackAxisGap:0,stackConnector:false,stackConnectorColor:'#333333',stackConnectorWidth:1,
+  stackParallelMode:'merge',stackErrorMode:'sd',stackManualErrors:{},
   radarLabelColor:'#000000',radarLabelWeight:400,radarTickLabelColor:'#20262b',radarTickLabelWeight:400,
   heatmapValueWeight:400,heatmapValueColorMode:'auto',heatmapValueColor:'#222222',heatmapStarWeight:'auto',heatmapStarColorMode:'auto',heatmapStarColor:'#333333',heatmapStarNoteColor:'#666666',heatmapStarNoteWeight:400,heatmapColorBarTextColor:'#000000',heatmapColorBarTextWeight:400,heatmapGroupLabelSize:10,heatmapGroupLabelWeight:600,heatmapGroupLabelColorMode:'series',heatmapGroupLabelColor:'#333333',
   colorScheme:'foodchem'
@@ -3056,7 +3057,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
-    if(['heatmapPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
@@ -5091,7 +5092,7 @@ function cssEscape(s){return String(s).replace(/([:\.])/g,'\\$1')}
 const GALLERY_SCHEMAS={
   univariate:{name:'单变量长表',columns:['Group','Value'],description:'每行一个原始观测值。Group 可用于多组叠加或比较；只有一组时也保留 Group 列。'},
   xy:{name:'XY 关系长表',columns:['Group','X','Y','Size'],description:'X、Y 为两个连续变量；Size 仅气泡图使用，普通散点图可以留空。'},
-  composition:{name:'组成数据长表',columns:['Category','Component','Value','Error'],description:'Category 为横坐标类别，Component 为类别内部组成；Error 为误差（SD/SE），用于堆叠图的误差棒，可留空；饼图可将 Category 全部填写为 Overall。'},
+  composition:{name:'组成数据长表',columns:['Category','Component','Value','Error'],description:'Category 为横坐标类别，Component 为类别内部组成；Error 为误差（SD/SE），用于堆叠图的误差棒，可留空；饼图可将 Category 全部填写为 Overall。列名写成 A-1、A-2、A-3 时视为 A 组的平行样本，堆叠图默认取平均并只画一根 A 柱子。'},
   matrix:{name:'多指标矩阵',columns:['Group','Moisture','pH','TBARS','Color_a','Texture'],description:'每行一个样本，每个数值指标占一列。用于相关性热图，并为后续 PCA、HCA 共用。'},
   radar:{name:'雷达图宽表',columns:['Group','Indicator 1','Indicator 2','Indicator 3','…'],description:'第一列始终是分组名 / 样品名，第一行其余列都是测得指标。导入时会自动把宽表转为雷达图数据；也兼容旧版 Group-Indicator-Value 长表。'},
   volcano:{name:'差异分析长表',columns:['Feature','FC','logFC','Pvalue','Padj'],description:'每行一个特征（基因、代谢物、蛋白或指标）。Feature 为名称；FC 为原始差异倍数，logFC 为已取 log₂ 的值（二选一，只填 FC 会自动计算 log₂）；Pvalue 为原始 P 值；Padj 为校正 P 值 / FDR（可留空，留空时使用 Pvalue）。'}
@@ -5264,7 +5265,7 @@ function downloadGalleryXlsx(){
     ws['!cols']=schema.columns.map(c=>({wch:Math.max(13,c.length+4)}));
     guide=XLSX.utils.aoa_to_sheet([
       ['SimpleSciPlot Studio Chart Template'],['Chart type',workflowChartEnglishLabel(def.id)],['Template structure',gallerySchemaEnglishName(def.schema)],['Entry rule','Enter raw observations. SimpleSciPlot also accepts common wide-table layouts when the first column identifies the group, category, sample, or X variable.'],['Error bars','Stacked bars read the Error column (long table) or a wide-table Error total column.'],
-      ['Important','Do not place mean ± SD in a single numeric cell.'],['Numeric columns','Use numeric values only; missing values may be left blank.'],['Grouping','Keep group names consistent and avoid extra spaces.']
+      ['Important','Do not place mean ± SD in a single numeric cell.'],['Numeric columns','Use numeric values only; missing values may be left blank.'],['Grouping','Same column name = replicate measurement (merged automatically). Names ending in -1 / -2 / -3 (for example A-1, A-2, A-3) are independent parallels of group A; stacked bars average them and label the bar A.']
     ]);
   }
   // v0.21.0: stacked bars are exported as a wide table; this replaces the
@@ -5274,8 +5275,9 @@ function downloadGalleryXlsx(){
     ws=XLSX.utils.aoa_to_sheet([headers,headers.map(()=>'')]);
     ws['!cols']=headers.map(c=>({wch:Math.max(13,c.length+4)}));
     guide=XLSX.utils.aoa_to_sheet([
-      ['SimpleSciPlot Studio Chart Template'],['Chart type','Stacked bar chart'],['Template structure','Composition wide table'],['Entry rule','One row per category. Component 1–5 columns hold the raw value of each component.'],
-      ['Compatibility','Legacy Category / Component / Value long tables are still supported; a helper Total column is never plotted.'],['Numeric columns','Use numeric values only; missing values may be left blank.'],['Category column','Keep category names consistent and avoid extra spaces.']
+      ['SimpleSciPlot Studio Chart Template'],['Chart type','Stacked bar chart'],['Template structure','Composition wide table'],['Entry rule','One row per category. Each remaining column is one bar (component/group) and holds its raw value.'],
+      ['Parallel samples','Write A-1 / A-2 / A-3 for parallel samples of group A. By default they are averaged into one bar labelled A; switch 平行样本处理 to 分别显示 to plot every parallel separately.'],
+      ['Error bars','Choose the error source in 误差棒与数值标注: SD/SEM computed from parallels, manually filled cell by cell, or the Error column.'],['Compatibility','Legacy Category / Component / Value long tables are still supported; a helper Total column is never plotted.'],['Numeric columns','Use numeric values only; missing values may be left blank.'],['Category column','Keep category names consistent and avoid extra spaces.']
     ]);
   }
   guide['!cols']=[{wch:18},{wch:85}];

@@ -54,7 +54,7 @@
     stacked: {
       kind: 'composition',
       name: '组成宽表（推荐）',
-      description: '第一列写组分/类别，后面每列一个 Group；模板使用 A、B、C、D 占位。比 Category-Group-Value 长表更适合人工录入。兼容旧长表。',
+      description: '第一列写组分/类别，后面每列一个 Group；模板使用 A、B、C、D 占位。列名写成 A-1、A-2、A-3 时视为 A 组的平行样本，绘图时自动取平均并只画一根 A 柱子；可在“平行样本处理”里改为分别显示。比 Category-Group-Value 长表更适合人工录入。兼容旧长表。',
       planSchema: '组成宽表'
     },
     pie: {

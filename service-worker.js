@@ -1,5 +1,5 @@
-﻿﻿const CACHE='simplesciplot-1.9.133';
-const ASSETS=['./','./index.html','./styles.css?v=1.9.133','./boot-guard-v0154.js?v=1.9.133','./preset-library.js?v=1.9.133','./app.js?v=1.9.133','./chart-fixes.js?v=1.9.133','./template-fixes.js?v=1.9.133','./spectral-tools.js?v=1.9.133','./assets/xlsx.full.min.js'];
+﻿﻿const CACHE='simplesciplot-1.9.134';
+const ASSETS=['./','./index.html','./styles.css?v=1.9.134','./boot-guard-v0154.js?v=1.9.134','./preset-library.js?v=1.9.134','./app.js?v=1.9.134','./chart-fixes.js?v=1.9.134','./template-fixes.js?v=1.9.134','./spectral-tools.js?v=1.9.134','./assets/xlsx.full.min.js'];
 const same=q=>new URL(q.url).origin===self.location.origin;
 async function put(q,r){if(!r||!r.ok||r.type==='opaque')return;try{await(await caches.open(CACHE)).put(q,r.clone())}catch(e){}}
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.allSettled(ASSETS.map(a=>c.add(a)));await self.skipWaiting()})())});
