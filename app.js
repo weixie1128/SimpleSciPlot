@@ -2647,7 +2647,7 @@ function galleryBasePropertyHtml(id){
   if(id==='typography')return gallerySection('字体族',[gSelect('fontEnglish','英文字体',[['Arial','Arial'],['Times New Roman','Times New Roman'],['Calibri','Calibri'],['Helvetica','Helvetica'],['Georgia','Georgia']]),gSelect('fontChinese','中文字体',[['Microsoft YaHei','微软雅黑'],['SimSun','宋体'],['SimHei','黑体'],['KaiTi','楷体'],['FangSong','仿宋']])])+gallerySection('基础字重',[gSelect('globalFontWeight','全局文字粗细',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gSelect('xTickWeight','X轴数字粗细',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗']]),gSelect('yTickWeight','Y轴数字粗细',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗']]),gSelect('legendWeight','图例文字粗细',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗']])]);
   if(id==='canvas')return gallerySection('画布',[gSelect('panelPreset','图幅比例',[['normal','常规 980×660'],['small','拼图小图 760×540'],['square','正方图 700×700'],['wide','宽图 1080×620'],['tall','高图 820×760'],['custom','自定义']]),gNumber('width','画布宽度',500,1800,10),gNumber('height','画布高度',400,1200,10),gSelect('dpi','PNG 清晰度',[[96,'96 dpi'],[150,'150 dpi'],[300,'300 dpi（论文）'],[600,'600 dpi（高精度）']])]);
   if(id==='axis-x')return gallerySection('横坐标标题',[gCheck('xTitleVisible','显示横坐标标题'),gText('xTitle','标题文字'),gNumber('xTitleX','水平位置',0,1800,1),gNumber('xTitleY','垂直位置',0,1200,1),gRange('xTitleSize','标题字号',9,30,1),gSelect('xTitleWeight','标题字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('xTitleColor','标题颜色')])+gallerySection('X 轴与刻度',[gRange('axisWidth','坐标轴粗细',.5,5,.1),gColor('axisColor','坐标轴颜色'),gRange('xTickSize','X轴数字字号',8,28,1),gSelect('xTickWeight','X轴数字字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('xTickColor','X轴数字颜色'),gRange('tickLength','刻度线长度',0,18,1),gCheck('xTickAutoRotate','标签拥挤时自动倾斜'),gRange('xTickRotation','手动旋转角度',-90,90,5),gCheck('xTickStagger','关闭自动倾斜后交错换行'),gCheck('showXTicks','显示刻度线')])+galleryDragHint('横坐标标题');
-  if(id==='axis-y')return gallerySection('纵坐标标题',[gCheck('yTitleVisible','显示纵坐标标题'),gText('yTitle','标题文字'),gNumber('yTitleX','水平位置',0,1800,1),gNumber('yTitleY','垂直位置',0,1200,1),gRange('yTitleSize','标题字号',9,30,1),gSelect('yTitleWeight','标题字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('yTitleColor','标题颜色')])+gallerySection('Y 轴与刻度',[gRange('axisWidth','坐标轴粗细',.5,5,.1),gColor('axisColor','坐标轴颜色'),gRange('yTickSize','Y轴数字字号',8,28,1),gSelect('yTickWeight','Y轴数字字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('yTickColor','Y轴数字颜色'),gRange('tickLength','刻度线长度',0,18,1),gCheck('showYTicks','显示刻度线')])+gallerySection('真实断轴',[gCheck('breakAxis','启用断轴'),gNumber('lowerMin','下段最小值',-100000000,100000000,.01),gNumber('lowerMax','下段最大值',-100000000,100000000,.01),gNumber('upperMin','上段最小值',-100000000,100000000,.01),gNumber('upperMax','上段最大值',-100000000,100000000,.01),gRange('breakGap','两条断裂线间距',6,28,1),gRange('lowerRatio','下段高度比例',.12,.42,.01)])+`<div class="hint">应满足：下段最小值 &lt; 下段最大值 &lt; 上段最小值 &lt; 上段最大值。启用后 Y 轴分为两段压缩显示，断裂线画在坐标轴两端。</div>`+galleryDragHint('纵坐标标题');
+  if(id==='axis-y')return gallerySection('纵坐标标题',[gCheck('yTitleVisible','显示纵坐标标题'),gText('yTitle','标题文字'),gNumber('yTitleX','水平位置',0,1800,1),gNumber('yTitleY','垂直位置',0,1200,1),gRange('yTitleSize','标题字号',9,30,1),gSelect('yTitleWeight','标题字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('yTitleColor','标题颜色')])+gallerySection('Y 轴与刻度',[gRange('axisWidth','坐标轴粗细',.5,5,.1),gColor('axisColor','坐标轴颜色'),gRange('yTickSize','Y轴数字字号',8,28,1),gSelect('yTickWeight','Y轴数字字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('yTickColor','Y轴数字颜色'),gRange('tickLength','刻度线长度',0,18,1),gCheck('showYTicks','显示刻度线')])+gallerySection('真实断轴',[gCheck('breakAxis','启用断轴'),gNumber('lowerMin','下段最小值',-100000000,100000000,.01),gNumber('lowerMax','下段最大值',-100000000,100000000,.01),gNumber('upperMin','上段最小值',-100000000,100000000,.01),gNumber('upperMax','上段最大值',-100000000,100000000,.01),gRange('breakGap','两条断裂线间距',6,28,1),gRange('lowerRatio','下段高度比例',.12,.42,.01),gText('yBreaksExtra','额外断轴区间（如 100-200，多段用逗号分隔）')])+`<div class="hint">应满足：下段最小值 &lt; 下段最大值 &lt; 上段最小值 &lt; 上段最大值。需要多个断口时在「额外断轴区间」按「下界-上界」填写，可写多段。堆叠条形图、直方图、KDE、箱线图、散点和实验图表共用同一套断轴算法。</div>`+galleryDragHint('纵坐标标题');
   if(id==='frame')return gallerySection('图片边框',[gSelect('frameMode','边框形式',[['lb','仅左、下轴'],['lbr','左、下、右三边'],['box','完整四边框'],['none','不显示边框']]),gRange('frameWidth','边框粗细',.5,6,.1),gColor('frameColor','边框颜色')]);
   if(id==='legend'){if(state.gallery.type==='heatmap')return gallerySection('色带图例',[gCheck('heatmapColorBar','显示色带图例'),gNumber('legendX','水平位置',0,1800,1),gNumber('legendY','垂直位置',0,1200,1),gRange('legendFontSize','数字字号',8,30,1),gOrientationButtons('heatmapColorBarOrientation','排列方向')])+galleryDragHint('色带图例');return gallerySection('图例内容',[gCheck('legend','显示图例'),gSelect('legendSymbol','图例符号',[['marker-line','点线（线 + 点）'],['auto','自动'],['line','线条'],['swatch','色块']]),gColor('legendColor','图例文字颜色'),gRange('legendSwatchRatio','色块宽高比',0.6,5,0.1),gNumber('legendX','水平位置',0,1800,1),gNumber('legendY','垂直位置',0,1200,1),gRange('legendFontSize','字号',8,36,1),gSelect('legendWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗']]),gOrientationButtons('legendOrientation','排列方向'),gRange('legendColumns','横向列数',1,6,1)])+galleryDragHint('图例内容');}
   if(id==='legend-frame')return gallerySection('图例边框',[gSelect('legendFrameStyle','边框样式',[['none','无边框'],['solid','实线'],['dashed','虚线'],['dotted','点线'],['double','双线']]),gNumber('legendFrameX','水平位置',0,1800,1),gNumber('legendFrameY','垂直位置',0,1200,1),gCheck('legendFrameAutoSize','自动适应图例大小'),gNumber('legendFrameWidthBox','边框宽度',20,900,1),gNumber('legendFrameHeightBox','边框高度',20,600,1),gRange('legendFrameWidth','线条粗细',.5,5,.1),gColor('legendFrameColor','边框颜色'),gColor('legendFrameFill','底色'),gRange('legendFrameRadius','圆角',0,20,1)])+gallerySection('阴影',[gCheck('legendShadow','显示阴影'),gRange('legendShadowX','水平偏移',-10,14,1),gRange('legendShadowY','垂直偏移',-10,14,1),gRange('legendShadowBlur','模糊程度',0,12,.5),gRange('legendShadowOpacity','透明度',0,.7,.05)])+galleryDragHint('图例边框');
@@ -3917,47 +3917,45 @@ function renderNormalAxes(W,H,M,plotW,plotH,xvals,xStep,yTicks,y,axisY){
 }
 
 function renderBrokenPlot(W,H,M,plotW,plotH,xvals,gs,colors){
-  const s=state.chart.settings,model=getChartModel(),xCfg=experimentXAxisConfig(xvals,M,plotW),gap=clamp(s.breakGap,8,28),usable=plotH-gap,lowerH=usable*clamp(s.lowerRatio,.12,.42),upperH=usable-lowerH,upperBottom=M.t+upperH,lowerTop=upperBottom+gap,axisY=M.t+plotH;
-  const loMin=s.lowerMin,loMax=s.lowerMax,hiMin=s.upperMin,hiMax=s.upperMax;
-  if(!(loMax>loMin&&hiMax>hiMin&&hiMin>loMax)){return `<text x="490" y="320" text-anchor="middle" fill="#b33b3b">断轴范围无效：应满足 下段最小值 &lt; 下段最大值 &lt; 上段最小值 &lt; 上段最大值</text>`}
-  const yLower=v=>lowerTop+(loMax-v)/(loMax-loMin)*lowerH,yUpper=v=>M.t+(hiMax-v)/(hiMax-hiMin)*upperH,xStep=plotW/xvals.length;let out='';
-  out+=`<defs><clipPath id="clipUpper"><rect x="${M.l}" y="${M.t}" width="${plotW}" height="${upperH}"/></clipPath><clipPath id="clipLower"><rect x="${M.l}" y="${lowerTop}" width="${plotW}" height="${lowerH}"/></clipPath></defs>`;
-  const axes=renderBrokenAxes(W,H,M,plotW,plotH,xvals,xStep,yLower,yUpper,upperBottom,lowerTop,axisY);
+  const s=state.chart.settings,model2=yBreakModel(s,{l:M.l,t:M.t,w:plotW,h:plotH},Number(s.lowerMin),Number(s.upperMax));
+  if(!model2)return `<text x="490" y="320" text-anchor="middle" fill="#b33b3b">断轴范围无效：应满足 下段最小值 &lt; 下段最大值 &lt; 上段最小值 &lt; 上段最大值</text>`;
+  const yMap=model2.map,model=getChartModel(),xCfg=experimentXAxisConfig(xvals,M,plotW),xStep=plotW/xvals.length,clipUid='cyb'+Math.random().toString(36).slice(2,7);
+  let out=`<defs>${yBreakClipDefs(model2,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   if(state.chart.type==='bar'){
     const groupW=xStep*s.categoryWidth,subL=seriesSubLayout(gs,groupW),barW=subL.barW;
     xvals.forEach((x,i)=>gs.forEach((g,gi)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const c=colors[gi%colors.length],w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off,cx=xx+w/2;
-      if(d.mean>loMin){const topVal=Math.min(d.mean,loMax),ly=yLower(topVal),lh=Math.max(0,axisY-Math.max(.5,s.axisWidth/2)-ly);out+=`<rect data-object="series" data-series="${gi}" class="chart-object" x="${xx}" y="${ly}" width="${w}" height="${lh}" fill="${c}" fill-opacity="${s.barOpacity}" stroke="${barStrokeColor(c)}" stroke-width="${s.barBorderWidth}" clip-path="url(#clipLower)"/>`}
-      if(d.mean>=hiMin){const uy=yUpper(d.mean),uh=upperBottom-uy;out+=`<rect data-object="series" data-series="${gi}" class="chart-object" x="${xx}" y="${uy}" width="${w}" height="${uh}" fill="${c}" fill-opacity="${s.barOpacity}" stroke="${barStrokeColor(c)}" stroke-width="${s.barBorderWidth}" clip-path="url(#clipUpper)"/>`;const e=Math.abs(yUpper(d.mean+d.error)-uy);out+=errorSvg(cx,uy,e,c,gi,'clipUpper');if(s.letters&&d.letter)out+=letterSvg(cx,uy-e-s.letterOffset,d.letter,d.x,d.group)}
+      const yb0=yMap(0),yb1=yMap(d.mean),top=Math.min(yb0,yb1),bh=Math.abs(yb1-yb0);
+      out+=`<rect data-object="series" data-series="${gi}" class="chart-object" x="${xx}" y="${top}" width="${w}" height="${bh}" fill="${c}" fill-opacity="${s.barOpacity}" stroke="${barStrokeColor(c)}" stroke-width="${s.barBorderWidth}"/>`;
+      const e=Math.abs(yMap(d.mean+d.error)-yb1);out+=errorSvg(cx,yb1,e,c,gi);
+      if(s.letters&&d.letter)out+=letterSvg(cx,yb1-e-s.letterOffset,d.letter,d.x,d.group);
     }));
-    if(s.barLineMode){gs.forEach((g,gi)=>{if(getSeriesStyle(gi).barLine===false)return;const c=colors[gi%colors.length],upper=[],lower=[];xvals.forEach((x,i)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off,cx=xx+w/2;if(d.mean>=hiMin)upper.push([cx,yUpper(d.mean)]);else if(d.mean<=loMax)lower.push([cx,yLower(d.mean)])});if(upper.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${upper.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')}" fill="none" stroke="${c}" stroke-width="${s.barLineWidth}" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#clipUpper)"/>`;if(lower.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${lower.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')}" fill="none" stroke="${c}" stroke-width="${s.barLineWidth}" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#clipLower)"/>`;if(s.barLineMarker){upper.forEach(p=>out+=markerSvg(p[0],p[1],c,gi));lower.forEach(p=>out+=markerSvg(p[0],p[1],c,gi))}})}
+    if(s.barLineMode){gs.forEach((g,gi)=>{if(getSeriesStyle(gi).barLine===false)return;const c=colors[gi%colors.length],pts=[];xvals.forEach((x,i)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off;pts.push([xx+w/2,yMap(d.mean)])});if(pts.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')}" fill="none" stroke="${c}" stroke-width="${s.barLineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;if(s.barLineMarker)pts.forEach(p=>out+=markerSvg(p[0],p[1],c,gi))})}
   }else{
-    gs.forEach((g,gi)=>{const c=colors[gi%colors.length],pts=model.byGroup.get(String(g))||[];
-      ['upper','lower'].forEach(region=>{const mapped=pts.map(d=>({d,xx:xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(model.xIndex.get(String(d.x))??0,xStep,M),region:d.mean>=hiMin?'upper':d.mean<=loMax?'lower':'gap'})).filter(p=>p.region===region);if(mapped.length>1){const yy=p=>region==='upper'?yUpper(p.d.mean):yLower(p.d.mean);const coords=mapped.map(p=>[p.xx,yy(p)]);out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${seriesPath(coords)}" fill="none" stroke="${c}" stroke-width="${getSeriesStyle(gi).lineWidth}" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#clip${region==='upper'?'Upper':'Lower'})"/>`}}
-      );
-      pts.forEach(d=>{const region=d.mean>=hiMin?'upper':d.mean<=loMax?'lower':null;if(!region)return;const idx=model.xIndex.get(String(d.x))??0,xx=xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy=region==='upper'?yUpper(d.mean):yLower(d.mean),map=region==='upper'?yUpper:yLower,e=Math.abs(map(d.mean+d.error)-yy);if(isLineChart())out+=errorSvg(xx,yy,e,c,gi,region==='upper'?'clipUpper':'clipLower');if(seriesMarkersVisible())out+=markerSvg(xx,yy,c,gi);if(isLineChart()&&s.letters&&d.letter)out+=letterSvg(xx,yy-e-s.letterOffset,d.letter,d.x,d.group)});
+    gs.forEach((g,gi)=>{const c=colors[gi%colors.length],pts=model.byGroup.get(String(g))||[],coords=[];
+      pts.forEach(d=>{const idx=model.xIndex.get(String(d.x))??0,xx=xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy=yMap(d.mean);coords.push([xx,yy]);const e=Math.abs(yMap(d.mean+d.error)-yy);if(isLineChart())out+=errorSvg(xx,yy,e,c,gi);if(seriesMarkersVisible())out+=markerSvg(xx,yy,c,gi);if(isLineChart()&&s.letters&&d.letter)out+=letterSvg(xx,yy-e-s.letterOffset,d.letter,d.x,d.group)});
+      if(coords.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${seriesPath(coords)}" fill="none" stroke="${c}" stroke-width="${getSeriesStyle(gi).lineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
     });
   }
-  out+=axes;
-  out+=renderXAxisTopOverlay(M,plotW,axisY,xvals,xStep);
+  out+='</g>';
+  out+=renderBrokenAxes(W,H,M,plotW,plotH,xvals,xStep,model2);
+  out+=renderXAxisTopOverlay(M,plotW,M.t+plotH,xvals,xStep);
   return out;
 }
 
-function renderBrokenAxes(W,H,M,plotW,plotH,xvals,xStep,yLower,yUpper,upperBottom,lowerTop,axisY){
-  const s=state.chart.settings,lowerTicks=makeTicks(s.lowerMin,s.lowerMax,null,3),upperTicks=makeTicks(s.upperMin,s.upperMax,null,4);let out='';
-  out+=brokenVerticalGroup(M.l,M.t,axisY,upperBottom,lowerTop,'axis-y',s.axisColor,s.axisWidth);
-  if(s.showYTicks){
-    lowerTicks.forEach(v=>{const yy=yLower(v);out+=`<line data-object="axis-y" class="chart-object" x1="${M.l-s.tickLength}" x2="${M.l+s.axisWidth/2}" y1="${yy}" y2="${yy}" stroke="${s.axisColor}" stroke-width="${s.axisWidth}"/>`});
-    upperTicks.forEach(v=>{const yy=yUpper(v);out+=`<line data-object="axis-y" class="chart-object" x1="${M.l-s.tickLength}" x2="${M.l+s.axisWidth/2}" y1="${yy}" y2="${yy}" stroke="${s.axisColor}" stroke-width="${s.axisWidth}"/>`})
-  }
-  lowerTicks.forEach(v=>out+=`<text data-object="axis-y" class="chart-object" x="${M.l-s.tickLength-6}" y="${yLower(v)+4}" text-anchor="end" font-size="${s.yTickSize}" font-weight="${s.yTickWeight||s.globalFontWeight||400}" fill="${s.yTickColor}">${formatTick(v)}</text>`);
-  upperTicks.forEach(v=>out+=`<text data-object="axis-y" class="chart-object" x="${M.l-s.tickLength-6}" y="${yUpper(v)+4}" text-anchor="end" font-size="${s.yTickSize}" font-weight="${s.yTickWeight||s.globalFontWeight||400}" fill="${s.yTickColor}">${formatTick(v)}</text>`);
-  out+=`<g data-object="axis-x" class="chart-object" stroke="${s.axisColor}" stroke-width="${s.axisWidth}" fill="none"><path d="M${M.l},${axisY} H${M.l+plotW}"/>`;
+function renderBrokenAxes(W,H,M,plotW,plotH,xvals,xStep,model){
+  const s=state.chart.settings,axis=s.axisColor,sw=s.axisWidth,right=M.l+plotW,axisY=M.t+plotH;let out='';
+  out+=`<g data-object="axis-y" class="chart-object" stroke="${axis}" stroke-width="${sw}" fill="none"><path d="${yBreakAxisPaths(model,M.l)}"/></g>`;
+  if(s.showYTicks)model.ticks.forEach(t=>{out+=`<line data-object="axis-y" class="chart-object" x1="${M.l-s.tickLength}" x2="${M.l+s.axisWidth/2}" y1="${t.y}" y2="${t.y}" stroke="${axis}" stroke-width="${sw}"/>`});
+  model.ticks.forEach(t=>{out+=`<text data-object="axis-y" class="chart-object" x="${M.l-s.tickLength-6}" y="${t.y+4}" text-anchor="end" font-size="${s.yTickSize}" font-weight="${s.yTickWeight||s.globalFontWeight||400}" fill="${s.yTickColor}">${formatTick(t.v)}</text>`});
+  out+=`<g data-object="axis-x" class="chart-object" stroke="${axis}" stroke-width="${sw}" fill="none"><path d="M${M.l},${axisY} H${M.l+plotW}"/>`;
   const tickObjects=experimentXAxisTickObjects(xvals,M,plotW);
   if(s.showXTicks)tickObjects.forEach(t=>{out+=`<line x1="${t.x}" x2="${t.x}" y1="${axisY-s.axisWidth/2}" y2="${axisY+s.tickLength}"/>`});out+='</g>';
   if(s.gridVertical)out+='<g stroke="'+(s.gridColor||'#e3e7eb')+'" stroke-width="'+(s.gridWidth||1)+'">'+tickObjects.map(t=>'<line x1="'+t.x+'" x2="'+t.x+'" y1="'+M.t+'" y2="'+axisY+'"/>').join('')+'</g>';
   const labels=tickObjects.map(t=>t.label),rotation=automaticXTickRotation(labels);
   tickObjects.forEach((t,j)=>{const layout={rotate:rotation,dy:(!s.xTickAutoRotate&&s.xTickStagger&&rotation===0?(j%2)*14:0),anchor:rotation<0?'end':rotation>0?'start':'middle'},yy=axisY+s.tickLength+18+layout.dy;out+=`<text data-object="axis-x" class="chart-object" x="${t.x}" y="${yy}" text-anchor="${layout.anchor}" font-size="${s.xTickSize}" font-weight="${s.xTickWeight||s.globalFontWeight||400}" fill="${s.xTickColor}" transform="rotate(${layout.rotate} ${t.x} ${yy})">${esc(t.label)}</text>`});
-  out+=renderFrame(M,plotW,plotH,true,upperBottom,lowerTop,axisY);out+=axisTitles();return out;
+  if(s.frameMode!=='none'&&s.frameMode!=='lb'){out+=`<g data-object="frame" class="chart-object" fill="none" stroke="${s.frameColor}" stroke-width="${s.frameWidth}"><path d="${yBreakAxisPaths(model,right)}"/></g>`;if(s.frameMode==='box')out+=`<path data-object="frame" class="chart-object" fill="none" stroke="${s.frameColor}" stroke-width="${s.frameWidth}" d="M${M.l},${M.t} H${M.l+plotW}"/>`;out+=yBreakMarks(model,right,s.frameColor,s.frameWidth)}
+  out+=yBreakMarks(model,M.l,axis,sw);
+  out+=axisTitles();return out;
 }
 
 function brokenVerticalGroup(x,top,bottom,upperBottom,lowerTop,obj,color,width){
@@ -4475,7 +4473,7 @@ function numberLegendField(k,n){return fieldWrap(`图例${n}`,`legend:${k}`,`<in
 function numberLegendFrameField(k,n){return fieldWrap(`边框${n}`,`legendFrame:${k}`,`<input data-setting="legendFrame:${k}" type="number" step="1" value="${state.chart.legendFrame[k]??''}">`)}
 function checkLegendFrameField(k,n){return`<label class="check-row"><input data-setting="legendFrame:${k}" type="checkbox" ${state.chart.legendFrame[k]?'checked':''}>${n}</label>`}
 function displaySetting(k){const v=getSettingValue(k);if(v==null)return'';return isGradientPaint(v)?paintLabel(v):v}
-function breakPropertyBlock(){const s=state.chart.settings;return `<div class="subhead">真实断轴</div><label class="check-row"><input id="breakFromProp" type="checkbox" ${state.chart.breakAxis?'checked':''}>启用断轴</label><div class="two-col">${numberField('lowerMin','下段最小值',null,null,.01)}${numberField('lowerMax','下段最大值',null,null,.01)}${numberField('upperMin','上段最小值',null,null,.01)}${numberField('upperMax','上段最大值',null,null,.01)}</div>${rangeField('breakGap','两条断裂线间距',6,28,1)}${rangeField('lowerRatio','下段高度比例',.12,.42,.01)}<div class="hint">柱体空白断口与两条平行断裂线中心之间的距离完全一致；断裂线中心直接落在坐标轴端点上。</div>`}
+function breakPropertyBlock(){const s=state.chart.settings;return `<div class="subhead">真实断轴</div><label class="check-row"><input id="breakFromProp" type="checkbox" ${state.chart.breakAxis?'checked':''}>启用断轴</label><div class="two-col">${numberField('lowerMin','下段最小值',null,null,.01)}${numberField('lowerMax','下段最大值',null,null,.01)}${numberField('upperMin','上段最小值',null,null,.01)}${numberField('upperMax','上段最大值',null,null,.01)}</div>${textField('yBreaksExtra','额外断轴区间（如 100-200，多段用逗号分隔）')}${rangeField('breakGap','两条断裂线间距',6,28,1)}${rangeField('lowerRatio','下段高度比例',.12,.42,.01)}<div class="hint">上面四个数字是主断口；需要多个断口时在「额外断轴区间」里按「下界-上界」填写，可写多段。所有图表共用同一套断轴算法。</div>`}
 const SWATCH_GRAYS=['#ffffff','#d9d9d9','#bfbfbf','#999999','#666666','#333333','#000000'];
 const SWATCH_HUES=[0,30,45,60,120,150,175,195,215,255,280,330];
 const SWATCH_L=[88,77,65,53,42,32];
@@ -5598,27 +5596,79 @@ function galleryXTickRotation(s,count,width){
   return 0;
 }
 function scaleLinear(a,b,c,d){return v=>c+(v-a)/(b-a||1)*(d-c)}
+/* ===== v1.9.130 统一断轴核心 =====
+ * 一组函数被实验图表和全部 gallery 图共用：
+ * parseYBreakRanges 解析断口区间（主断口 + 额外多断口），
+ * yBreakModel 生成分段映射 / 刻度 / 裁剪矩形 / 断口位置。
+ * 渲染端只需要使用 model.map 定位，再把数据层包进 model 的裁剪路径，
+ * 跨断口的柱体、曲线、箱体会在断口处被干净裁掉，无需逐类型写两套坐标。 */
+function parseYBreakRanges(s){
+  const out=[];
+  const push=(a,b)=>{a=Number(a);b=Number(b);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a)out.push({lo:a,hi:b})};
+  if(s.breakAxis)push(s.lowerMax,s.upperMin);
+  String(s.yBreaksExtra||'').split(/[\n;,，；]+/).forEach(seg=>{
+    const m=String(seg).trim().split(/\s*(?:-|~|—|–|至|到)\s*/).map(Number);
+    if(m.length===2)push(m[0],m[1]);
+  });
+  out.sort((a,b)=>a.lo-b.lo);
+  const merged=[];
+  out.forEach(r=>{const last=merged[merged.length-1];if(last&&r.lo<=last.hi+1e-9)last.hi=Math.max(last.hi,r.hi);else merged.push({lo:r.lo,hi:r.hi})});
+  return merged;
+}
+function yBreakModel(s,p,axisMin,axisMax){
+  if(!s||!s.breakAxis)return null;
+  if(!Number.isFinite(axisMin)||!Number.isFinite(axisMax)||axisMax<=axisMin)return null;
+  const ranges=parseYBreakRanges(s).filter(r=>r.hi>axisMin&&r.lo<axisMax).map(r=>({lo:Math.max(axisMin,r.lo),hi:Math.min(axisMax,r.hi)}));
+  if(!ranges.length)return null;
+  const segs=[];let cur=axisMin;
+  ranges.forEach(r=>{if(r.lo>cur)segs.push({min:cur,max:r.lo});cur=Math.max(cur,r.hi)});
+  if(cur<axisMax)segs.push({min:cur,max:axisMax});
+  if(segs.length<2)return null;
+  const gap=clamp(Number(s.breakGap)||10,2,40),usable=Math.max(10,p.h-gap*(segs.length-1));
+  const first=clamp(Number(s.lowerRatio)||.3,.12,.42),rest=(1-first)/(segs.length-1);
+  const heights=segs.map((_,i)=>usable*(i===0?first:rest));
+  const layout=[];let bottom=p.t+p.h;
+  for(let i=0;i<segs.length;i++){const h=heights[i];layout.push({min:segs[i].min,max:segs[i].max,yBottom:bottom,yTop:bottom-h,h});bottom-=h+gap}
+  const map=v=>{
+    const n=Number(v);if(!Number.isFinite(n))return p.t+p.h;
+    for(const L of layout){if(n>=L.min&&n<=L.max)return L.yBottom-(n-L.min)/((L.max-L.min)||1)*L.h}
+    if(n<layout[0].min)return layout[0].yBottom;
+    if(n>layout[layout.length-1].max)return layout[layout.length-1].yTop;
+    for(let i=0;i<layout.length-1;i++){const a=layout[i],b=layout[i+1];if(n>a.max&&n<b.min)return (a.yTop+b.yBottom)/2}
+    return p.t+p.h;
+  };
+  const ticks=[];
+  // 刻度数量随该段像素高度自适应。断口两侧只保留一个边界标签（下段最大值），
+  // 上段最小值不再重复标注，避免两个标签在很窄的断口处叠在一起。
+  layout.forEach((L,i)=>{const n=Math.max(2,Math.min(5,Math.round(L.h/48))),ts=makeTicks(L.min,L.max,null,n);
+    if(i>0)while(ts.length>1&&Math.abs(ts[0]-L.min)<1e-9)ts.shift();
+    if(i===0&&!ts.some(v=>Math.abs(v-L.min)<1e-9))ts.unshift(L.min);
+    if(L.h>=44&&!ts.some(v=>Math.abs(v-L.max)<1e-9))ts.push(L.max);
+    ts.forEach(v=>ticks.push({v,y:map(v)}))});
+  return{ranges,segs:layout,map,ticks,gap,clipRects:layout.map(L=>({x:p.l,y:L.yTop,width:p.w,height:L.h})),breaks:layout.slice(1).map((L,i)=>({y1:layout[i].yTop,y2:L.yBottom,center:(layout[i].yTop+L.yBottom)/2}))};
+}
+function yBreakClipDefs(model,uid){
+  if(!model)return'';
+  return`<clipPath id="${uid}">${model.clipRects.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"/>`).join('')}</clipPath>`;
+}
+function yBreakMarks(model,x,color,width){
+  if(!model||!model.breaks.length)return'';
+  const half=7,dy=4;
+  return`<g stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="square"><path d="${model.breaks.map(b=>`M${x-half},${b.y1-dy} L${x+half},${b.y1+dy} M${x-half},${b.y2-dy} L${x+half},${b.y2+dy}`).join(' ')}"/></g>`;
+}
+function yBreakAxisPaths(model,x){
+  if(!model)return'';
+  return model.segs.map(L=>`M${x},${L.yTop} V${L.yBottom}`).join(' ');
+}
 // v0.23.0: broken Y axis for every gallery chart that uses a numeric Y.
 // Returns {map,ticks} when 真实断轴 is on and the four bounds are valid,
 // otherwise null. Renderers keep using the returned map for bars, points,
 // error bars and letters, so everything follows the break automatically.
 function galleryBrokenY(min,max,p){
-  const s=state.gallery.settings;
-  if(!s.breakAxis)return null;
-  const loMin=Number(s.lowerMin),loMax=Number(s.lowerMax),hiMin=Number(s.upperMin),hiMax=Number(s.upperMax);
-  if(![loMin,loMax,hiMin,hiMax].every(Number.isFinite))return null;
-  if(!(loMax>loMin&&hiMax>hiMin&&hiMin>loMax))return null;
-  const gap=Math.max(2,Number(s.breakGap)||10),ratio=clamp(Number(s.lowerRatio)||.3,.12,.42);
-  const usable=Math.max(10,p.h-gap),loH=usable*ratio,hiH=usable*(1-ratio);
-  const map=v=>{
-    const n=Number(v);
-    if(n<=loMax)return p.t+p.h-(n-loMin)/(loMax-loMin)*loH;
-    if(n>=hiMin)return p.t+hiH-(n-hiMin)/(hiMax-hiMin)*hiH;
-    return p.t+loH+gap/2;
-  };
-  return{map,ticks:[...makeTicks(loMin,loMax,null,5),...makeTicks(hiMin,hiMax,null,5)]};
+  const model=yBreakModel(state.gallery.settings,p,min,max);
+  return model?{map:model.map,ticks:model.ticks.map(t=>t.v),model}:null;
 }
-function commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,axisLog,yTickFmt){
+function commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,axisLog,yTickFmt,yb){
   const s=state.gallery.settings,axis=s.axisColor||'#20262b',frame=s.frameColor||axis,sw=s.axisWidth||1.2,fw=s.frameWidth||sw;
   const xTitleX=s.xTitleX??(p.l+p.w/2),xTitleY=s.xTitleY??(H-24),yTitleX=s.yTitleX??28,yTitleY=s.yTitleY??(p.t+p.h/2),xTick=s.xTickSize||12,yTick=s.yTickSize||12;
   let out='';
@@ -5626,18 +5676,12 @@ function commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,axisLog,yTickFmt){
   if(s.gridEnabled)out+=`<g stroke="${s.gridColor||'#e3e7eb'}" stroke-width="${s.gridWidth||1}">${yTicks.map(v=>{const yy=yMap(v);return `<line x1="${p.l}" x2="${p.l+p.w}" y1="${yy}" y2="${yy}"/>`}).join('')}</g>`;
   if(s.gridVertical)out+=`<g stroke="${s.gridColor||'#e3e7eb'}" stroke-width="${s.gridWidth||1}">${xTicks.map((v,i)=>{const xx=xMap(v,i);return `<line x1="${xx}" x2="${xx}" y1="${p.t}" y2="${p.t+p.h}"/>`}).join('')}</g>`;
   if(s.frameMode!=='none'){
-    out+=`<g data-gobject="axis-y" class="chart-object" fill="none" stroke="${axis}" stroke-width="${sw}"><path d="M${p.l},${p.t} V${p.t+p.h}"/></g><g data-gobject="axis-x" class="chart-object" fill="none" stroke="${axis}" stroke-width="${sw}"><path d="M${p.l},${p.t+p.h} H${p.l+p.w}"/></g>`;
-    if(s.frameMode==='lbr'||s.frameMode==='box')out+=`<g data-gobject="frame" class="chart-object" fill="none" stroke="${frame}" stroke-width="${fw}"><path d="M${p.l+p.w},${p.t} V${p.t+p.h}"/></g>`;
+    out+=`<g data-gobject="axis-y" class="chart-object" fill="none" stroke="${axis}" stroke-width="${sw}"><path d="${yb?yBreakAxisPaths(yb.model,p.l):`M${p.l},${p.t} V${p.t+p.h}`}"/></g><g data-gobject="axis-x" class="chart-object" fill="none" stroke="${axis}" stroke-width="${sw}"><path d="M${p.l},${p.t+p.h} H${p.l+p.w}"/></g>`;
+    if(s.frameMode==='lbr'||s.frameMode==='box')out+=`<g data-gobject="frame" class="chart-object" fill="none" stroke="${frame}" stroke-width="${fw}"><path d="${yb?yBreakAxisPaths(yb.model,p.l+p.w):`M${p.l+p.w},${p.t} V${p.t+p.h}`}"/></g>`;
     if(s.frameMode==='box')out+=`<g data-gobject="frame" class="chart-object" fill="none" stroke="${frame}" stroke-width="${fw}"><path d="M${p.l},${p.t} H${p.l+p.w}"/></g>`;
+    if(yb){out+=yBreakMarks(yb.model,p.l,axis,sw);if(s.frameMode==='lbr'||s.frameMode==='box')out+=yBreakMarks(yb.model,p.l+p.w,frame,fw)}
   }
   yTicks.forEach(v=>{const y=yMap(v);out+=`<g data-gobject="axis-y" class="chart-object">${s.showYTicks?`<line x1="${p.l-s.tickLength}" x2="${p.l+sw/2}" y1="${y}" y2="${y}" stroke="${axis}" stroke-width="${sw}"/>`:''}<text x="${p.l-s.tickLength-4}" y="${y+4}" text-anchor="end" font-size="${yTick}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${axisLog&&axisLog.y?formatLogTick(v):(yTickFmt?yTickFmt(v):formatTick(v))}</text></g>`});
-  // v0.23.0: broken-axis notch on both ends of the Y axis (and the right frame
-  // when present). The break line is centred on the gap between the two halves.
-  if(s.breakAxis&&Number.isFinite(Number(s.lowerMax))&&Number.isFinite(Number(s.upperMin))&&Number(s.upperMin)>Number(s.lowerMax)){
-    const gap=Math.max(2,Number(s.breakGap)||10),ratio=clamp(Number(s.lowerRatio)||.3,.12,.42);
-    const yc=p.t+(p.h-gap)*ratio+gap/2;
-    out+=`<g data-gobject="axis-break" class="chart-object" stroke="${axis}" stroke-width="${sw}" fill="none"><path d="M${p.l-8},${yc-4} l8,8 M${p.l+p.w-8},${yc-4} l8,8"/></g>`;
-  }
   xTicks.forEach((v,i)=>{
     const x=xMap(v,i);
     const rot=galleryXTickRotation(s,xTicks.length,p.w);
@@ -5740,11 +5784,13 @@ function galleryHistogram(W,H){
   else if(stacked)ymax=Math.max(...Array.from({length:bins},(_,i)=>mv.reduce((t,a)=>t+a[i],0)));
   else ymax=Math.max(...mv.flat());
   ymax=ymax>0?ymax:1;
-  const xMap=scaleLinear(min,max,p.l,p.l+p.w),yb=(!mirror&&!stacked)?galleryBrokenY(0,ymax,p):null;
+  const xMap=scaleLinear(min,max,p.l,p.l+p.w),yb=galleryBrokenY(mirror?-ymax:0,ymax,p);
   const yMap=yb?yb.map:(mirror?scaleLinear(-ymax,ymax,p.t+p.h,p.t):scaleLinear(0,ymax,p.t+p.h,p.t));
   const yTicks=yb?yb.ticks:(mirror?makeTicks(-ymax,ymax,null,5):makeTicks(0,ymax,null,5));
   const xTicks=makeTicks(min,max,null,6),baseY=yMap(0);
-  let out=commonAxes(W,H,p,xTicks,yTicks,v=>xMap(v),yMap,null,mirror?(v=>formatTick(Math.abs(v))):null)+galleryLegend(groups);
+  let out=commonAxes(W,H,p,xTicks,yTicks,v=>xMap(v),yMap,null,mirror?(v=>formatTick(Math.abs(v))):null,yb)+galleryLegend(groups);
+  const clipUid=yb?'gybh'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   // v1.9.68：区间高亮（区间外统一用浅灰）
   const hlOn=!!s.histHighlight,hlMin=Number(s.histHlMin),hlMax=Number(s.histHlMax),hlColor=s.histHighlightColor||'#d0d0d0';
   const fillOf=(st,bi)=>{
@@ -5773,12 +5819,15 @@ function galleryHistogram(W,H){
       body+=rectSvg(x,top,w,h,st,i);});
       out+=`<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`});
   }
+  if(yb)out+='</g>';
   return out;
 }
 function kdeFor(values,min,max,points=100,bw=0){const n=values.length,sd=sampleSd(values),h=bw>0?bw:Math.max(1e-9,1.06*(sd||((max-min)/6)||1)*Math.pow(n,-.2)),arr=[];for(let i=0;i<points;i++){const x=min+(max-min)*i/(points-1),d=values.reduce((sum,v)=>sum+Math.exp(-.5*((x-v)/h)**2),0)/(n*h*Math.sqrt(2*Math.PI));arr.push([x,d])}return arr}
 function galleryKde(W,H){
-  const s=state.gallery.settings,p=galleryPlotBox(W,H),groups=[...new Set(state.gallery.rows.map(r=>r.Group))],all=state.gallery.rows.map(r=>r.Value),pad=(Math.max(...all)-Math.min(...all)||1)*.08,min=Math.min(...all)-pad,max=Math.max(...all)+pad,curves=groups.map(g=>kdeFor(state.gallery.rows.filter(r=>r.Group===g).map(r=>r.Value),min,max,120,s.bandwidth)),ymax=Math.max(...curves.flatMap(c=>c.map(p=>p[1]))),xMap=scaleLinear(min,max,p.l,p.l+p.w),yb=galleryBrokenY(0,ymax,p),yMap=yb?yb.map:scaleLinear(0,ymax,p.t+p.h,p.t),yTicks=yb?yb.ticks:makeTicks(0,ymax,null,5);let out=commonAxes(W,H,p,makeTicks(min,max,null,6),yTicks,v=>xMap(v),yMap)+galleryLegend(groups);
-  curves.forEach((curve,i)=>{const st=getGallerySeriesStyle(i),d=curve.map((q,j)=>(j?'L':'M')+xMap(q[0])+','+yMap(q[1])).join(' ');out+=`<g data-gobject="series" data-gseries="${i}" class="chart-object">${st.opacity>0?`<path d="${d} L${xMap(max)},${p.t+p.h} L${xMap(min)},${p.t+p.h} Z" fill="${st.color}" fill-opacity="${st.opacity*.32}"/>`:''}<path d="${d}" fill="none" stroke="${st.color}" stroke-width="${st.lineWidth}"/></g>`});return out;
+  const s=state.gallery.settings,p=galleryPlotBox(W,H),groups=[...new Set(state.gallery.rows.map(r=>r.Group))],all=state.gallery.rows.map(r=>r.Value),pad=(Math.max(...all)-Math.min(...all)||1)*.08,min=Math.min(...all)-pad,max=Math.max(...all)+pad,curves=groups.map(g=>kdeFor(state.gallery.rows.filter(r=>r.Group===g).map(r=>r.Value),min,max,120,s.bandwidth)),ymax=Math.max(...curves.flatMap(c=>c.map(p=>p[1]))),xMap=scaleLinear(min,max,p.l,p.l+p.w),yb=galleryBrokenY(0,ymax,p),yMap=yb?yb.map:scaleLinear(0,ymax,p.t+p.h,p.t),yTicks=yb?yb.ticks:makeTicks(0,ymax,null,5);let out=commonAxes(W,H,p,makeTicks(min,max,null,6),yTicks,v=>xMap(v),yMap,null,null,yb)+galleryLegend(groups);
+  const clipUid=yb?'gybk'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
+  curves.forEach((curve,i)=>{const st=getGallerySeriesStyle(i),d=curve.map((q,j)=>(j?'L':'M')+xMap(q[0])+','+yMap(q[1])).join(' ');out+=`<g data-gobject="series" data-gseries="${i}" class="chart-object">${st.opacity>0?`<path d="${d} L${xMap(max)},${p.t+p.h} L${xMap(min)},${p.t+p.h} Z" fill="${st.color}" fill-opacity="${st.opacity*.32}"/>`:''}<path d="${d}" fill="none" stroke="${st.color}" stroke-width="${st.lineWidth}"/></g>`});if(yb)out+='</g>';return out;
 }
 function boxStats(v){
   const s=state.gallery.settings,method=s.boxQuartileMethod||'linear7',a=v.filter(Number.isFinite).sort((x,y)=>x-y),q1=quantileByMethod(a,.25,method),q2=quantileByMethod(a,.5,method),q3=quantileByMethod(a,.75,method),iqr=q3-q1;let low,high;
@@ -5863,7 +5912,9 @@ function significancePerBoxSvg(groups,xAt,yMap,dataMax,range){
 function galleryBox(W,H,violin){
   const s=state.gallery.settings,p=galleryPlotBox(W,H),groups=[...new Set(state.gallery.rows.map(r=>r.Group))],all=state.gallery.rows.map(r=>r.Value),dataMin=Math.min(...all),dataMax=Math.max(...all),range=(dataMax-dataMin)||1,pairs=significancePairsForGroups(groups),maxLevel=pairs.length?Math.max(...pairs.map(x=>x.level))+1:0;
   const step=significanceStepFactor(),showBrackets=s.significanceEnabled&&s.significanceDisplay==='brackets'&&pairs.length>0,extraTop=showBrackets?range*(.18+maxLevel*step):range*.12,min=dataMin-range*.12,max=dataMax+extraTop,yb=galleryBrokenY(min,max,p),yMap=yb?yb.map:scaleLinear(min,max,p.t+p.h,p.t),yTicks=yb?yb.ticks:makeTicks(min,max,null,6),xStep=p.w/groups.length,xAt=i=>p.l+(i+.5)*xStep;
-  let out=commonAxes(W,H,p,groups,yTicks,(v,i)=>xAt(i),yMap)+galleryLegend(groups);
+  let out=commonAxes(W,H,p,groups,yTicks,(v,i)=>xAt(i),yMap,null,null,yb)+galleryLegend(groups);
+  const clipUid=yb?'gybb'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   groups.forEach((g,i)=>{const vals=state.gallery.rows.filter(r=>r.Group===g).map(r=>r.Value),stt=boxStats(vals),x=xAt(i),st=getGallerySeriesStyle(i),bw=Math.min(84,xStep*(s.boxWidth||.48));let body='';
     const sideViolin=violin&&s.violinLayout==='side',cx=sideViolin?x-bw*.28:x;
     let boxW=sideViolin?Math.max(10,bw*.46):bw,medianW=boxW;
@@ -5883,6 +5934,7 @@ function galleryBox(W,H,violin){
     out+=`<g data-gobject="series" data-gseries="${i}" class="chart-object">${body}</g>`;
   });
   if(s.significanceDisplay==='letters')out+=significanceLettersSvg(groups,xAt,yMap,dataMax,range);else if(s.significanceDisplay==='perbox')out+=significancePerBoxSvg(groups,xAt,yMap,dataMax,range);else out+=significanceBracketsSvg(groups,pairs,xAt,yMap,dataMax,range);
+  if(yb)out+='</g>';
   return out;
 }
 /* ===== v0.17.0 scatter/bubble axes =====
@@ -5941,12 +5993,16 @@ function galleryRegressionSvg(m,xmin,xmax,xMap,yMap,s,axisLog){
   return d?`<g data-gobject="regression" class="chart-object"><path d="${d}" fill="none" stroke="#222" stroke-width="${s.lineWidth}" stroke-dasharray="6 4"/></g>`:'';
 }
 function galleryScatter(W,H){
-  const s=state.gallery.settings,rows=state.gallery.rows,groups=[...new Set(rows.map(r=>r.Group))],ax=galleryScatterAxes(W,H),p=ax.p,xmin=ax.xmin,xmax=ax.xmax,xMap=ax.xMap,yMap=ax.yMap;let out=commonAxes(W,H,p,ax.xTicks,ax.yTicks,v=>xMap(v),yMap,{x:ax.logX,y:ax.logY})+galleryLegend(groups);
+  const s=state.gallery.settings,rows=state.gallery.rows,groups=[...new Set(rows.map(r=>r.Group))],ax=galleryScatterAxes(W,H),p=ax.p,xmin=ax.xmin,xmax=ax.xmax,xMap=ax.xMap,yb=(!ax.logY)?galleryBrokenY(ax.ymin,ax.ymax,p):null,yMap=yb?yb.map:ax.yMap,yTicks=yb?yb.ticks:ax.yTicks;let out=commonAxes(W,H,p,ax.xTicks,yTicks,v=>xMap(v),yMap,{x:ax.logX,y:ax.logY},null,yb)+galleryLegend(groups);
+  const clipUid=yb?'gybs'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   groups.forEach((g,gi)=>{const st=getGallerySeriesStyle(gi),body=rows.filter(r=>r.Group===g).map(r=>{const radius=st.pointSize,attrs=`fill="${st.markerFill==='white'?'white':st.color}" fill-opacity="${st.opacity}" stroke="${st.color}" stroke-width="1.1"`;return markerShapeSvg(st.markerShape,xMap(r.X),yMap(r.Y),radius,attrs)}).join('');out+=`<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`});
-  if(s.showRegression){out+=galleryRegressionSvg(state.gallery.analysis.overall,xmin,xmax,xMap,yMap,s,{x:ax.logX,y:ax.logY})}if(s.showCorrelation){const m=state.gallery.analysis.overall,symbol=m.method==='spearman'?'ρ':'r';out+=`<text data-gobject="regression" class="chart-object" x="${p.l+p.w-8}" y="${p.t+20}" text-anchor="end" font-size="${s.annotationSize}" font-style="italic">${symbol} = ${formatNumber(m.association,3)}, R² = ${formatNumber(m.r2,3)}</text>`}return out;
+  if(s.showRegression){out+=galleryRegressionSvg(state.gallery.analysis.overall,xmin,xmax,xMap,yMap,s,{x:ax.logX,y:ax.logY})}if(s.showCorrelation){const m=state.gallery.analysis.overall,symbol=m.method==='spearman'?'ρ':'r';out+=`<text data-gobject="regression" class="chart-object" x="${p.l+p.w-8}" y="${p.t+20}" text-anchor="end" font-size="${s.annotationSize}" font-style="italic">${symbol} = ${formatNumber(m.association,3)}, R² = ${formatNumber(m.r2,3)}</text>`}if(yb)out+='</g>';return out;
 }
 function galleryStacked(W,H){
-  const s=state.gallery.settings,p=galleryPlotBox(W,H),cats=[...new Set(state.gallery.rows.map(r=>r.Category))],comps=[...new Set(state.gallery.rows.map(r=>r.Component))],totals=Object.fromEntries(cats.map(c=>[c,state.gallery.rows.filter(r=>r.Category===c).reduce((a,b)=>a+b.Value,0)])),max=s.normalize?100:Math.max(...Object.values(totals)),yMap=scaleLinear(0,max,p.t+p.h,p.t),xStep=p.w/cats.length;let out=commonAxes(W,H,p,cats,makeTicks(0,max,null,6),(v,i)=>p.l+(i+.5)*xStep,yMap)+galleryLegend(comps);
+  const s=state.gallery.settings,p=galleryPlotBox(W,H),cats=[...new Set(state.gallery.rows.map(r=>r.Category))],comps=[...new Set(state.gallery.rows.map(r=>r.Component))],totals=Object.fromEntries(cats.map(c=>[c,state.gallery.rows.filter(r=>r.Category===c).reduce((a,b)=>a+b.Value,0)])),max=s.normalize?100:Math.max(...Object.values(totals)),yb=galleryBrokenY(0,max,p),yMap=yb?yb.map:scaleLinear(0,max,p.t+p.h,p.t),yTicks=yb?yb.ticks:makeTicks(0,max,null,6),xStep=p.w/cats.length;let out=commonAxes(W,H,p,cats,yTicks,(v,i)=>p.l+(i+.5)*xStep,yMap,null,null,yb)+galleryLegend(comps);
+  const clipUid=yb?'gybst'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   comps.forEach((comp,j)=>{const st=getGallerySeriesStyle(j);let body='';cats.forEach((cat,i)=>{const previous=comps.slice(0,j).reduce((sum,c)=>{const r=state.gallery.rows.find(x=>x.Category===cat&&x.Component===c);const v=r?r.Value:0;return sum+(s.normalize?(totals[cat]?v/totals[cat]*100:0):v)},0),row=state.gallery.rows.find(r=>r.Category===cat&&r.Component===comp),value=row?row.Value:0,v=s.normalize?(totals[cat]?value/totals[cat]*100:0):value,y1=yMap(previous+v),y0=yMap(previous),w=Math.min(78,xStep*.68),x=p.l+(i+.5)*xStep-w/2;body+=`<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0,y0-y1)}" fill="${st.color}" fill-opacity="${st.opacity}" stroke="${st.color}" stroke-width="${st.lineWidth}"/>`;
     if(s.stackedShowValue&&(y0-y1)>=9){const lum=hexLuminance(st.color),val=s.normalize?v:value;body+=`<text x="${x+w/2}" y="${(y0+y1)/2+Number(s.stackedValueSize||12)/3.2}" text-anchor="middle" font-size="${s.stackedValueSize||12}" font-weight="${s.stackedValueWeight||600}" fill="${s.stackedValueColorMode==='custom'?(s.stackedValueColor||'#ffffff'):(lum>.55?'#111111':'#ffffff')}">${formatNumber(val,s.stackedValueDecimals??1)}</text>`}
   });out+=`<g data-gobject="series" data-gseries="${j}" class="chart-object">${body}</g>`});
@@ -5954,6 +6010,7 @@ function galleryStacked(W,H){
     const totalErr=(()=>{const te=Number(catRows.find(r=>r.totalError!=null)?.totalError)||0;if(te)return te;const segErr=comps.map(c=>{const r=catRows.find(x=>x.Component===c),e=Math.abs(Number(r?.Error)||0);return s.normalize?(totals[cat]?e/totals[cat]*100:0):e}).filter(Number.isFinite);return Math.sqrt(segErr.reduce((a,b)=>a+b*b,0))})();
     if(totalErr>0){const yT=yMap((s.normalize?100:totals[cat])+totalErr),yB=yMap(s.normalize?100:totals[cat]),ew=Number(s.stackedErrorWidth)||1,cap=Number(s.stackedErrorCapWidth)||ew*2.4,c=s.stackedErrorColor||'#263238';eb+=`<line data-gobject="error-bars" x1="${x}" y1="${yB}" x2="${x}" y2="${Math.min(yT,yB)}" stroke="${c}" stroke-width="${ew}"/><line data-gobject="error-bars" x1="${x-cap/2}" y1="${Math.min(yT,yB)}" x2="${x+cap/2}" y2="${Math.min(yT,yB)}" stroke="${c}" stroke-width="${ew}"/>`}
   });out+=`<g data-gobject="error-bars" class="chart-object">${eb}</g>`}
+  if(yb)out+='</g>';
   return out;
 }
 function hexLuminance(hex){const h=hexRgb(hex).map(v=>v/255);return .2126*h[0]+.7152*h[1]+.0722*h[2]}
@@ -6093,9 +6150,9 @@ function galleryVolcano(W,H){
   const ys=items.map(d=>d.y).sort((a,b)=>a-b);
   const q99=ys.length?ys[Math.min(ys.length-1,Math.floor(ys.length*.995))]:0;
   const my=Math.max(cut+1,q99*1.15,1);
-  const xMap=scaleLinear(-mx,mx,p.l,p.l+p.w),yMap=scaleLinear(0,my,p.t+p.h,p.t);
-  const xTicks=makeTicks(-mx,mx,null,7),yTicks=makeTicks(0,my,null,6);
-  let out=commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,null)+galleryLegend(['Up-regulated','Down-regulated','Not significant']);
+  const xMap=scaleLinear(-mx,mx,p.l,p.l+p.w),yb=galleryBrokenY(0,my,p),yMap=yb?yb.map:scaleLinear(0,my,p.t+p.h,p.t);
+  const xTicks=makeTicks(-mx,mx,null,7),yTicks=yb?yb.ticks:makeTicks(0,my,null,6);
+  let out=commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,null,null,yb)+galleryLegend(['Up-regulated','Down-regulated','Not significant']);
   if(s.volcanoBgGradient!==false){
     const mixW=(hex,t)=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex||'').trim());if(!m)return '#eef2f5';return '#'+[1,2,3].map(i=>Math.round(parseInt(m[i],16)+(255-parseInt(m[i],16))*t).toString(16).padStart(2,'0')).join('')};
     const down=mixW(getGallerySeriesStyle(1).color,.78),up=mixW(getGallerySeriesStyle(0).color,.78);
@@ -6105,6 +6162,8 @@ function galleryVolcano(W,H){
     const bg=`<defs><linearGradient id="${uid}d" x1="${dl[0]}" y1="${dl[1]}" x2="${dl[2]}" y2="${dl[3]}"><stop offset="0" stop-color="${down}" stop-opacity="${op}"/><stop offset="1" stop-color="${down}" stop-opacity="${Math.max(.1,op*.25)}"/></linearGradient><linearGradient id="${uid}u" x1="${du[0]}" y1="${du[1]}" x2="${du[2]}" y2="${du[3]}"><stop offset="0" stop-color="${up}" stop-opacity="${op}"/><stop offset="1" stop-color="${up}" stop-opacity="${Math.max(.1,op*.25)}"/></linearGradient></defs><g data-gobject="volcano-bg" class="chart-object"><rect x="${p.l}" y="${p.t}" width="${Math.max(0,xL-p.l)}" height="${p.h}" fill="url(#${uid}d)"/><rect x="${xR}" y="${p.t}" width="${Math.max(0,p.l+p.w-xR)}" height="${p.h}" fill="url(#${uid}u)"/></g>`;
     out=bg+out;
   }
+  const clipUid=yb?'gybv'+Math.random().toString(36).slice(2,7):'';
+  if(yb)out+=`<defs>${yBreakClipDefs(yb.model,clipUid)}</defs><g clip-path="url(#${clipUid})">`;
   if(s.volcanoShowThreshold!==false){
     const c=s.volcanoThresholdColor||'#9aa5ab',tw=Math.max(.4,Number(s.volcanoThresholdWidth)||1);
     out+=`<g data-gobject="threshold" class="chart-object" stroke="${c}" stroke-width="${tw}" stroke-dasharray="5 4">`;
@@ -6123,6 +6182,7 @@ function galleryVolcano(W,H){
     const fs=Number(s.volcanoLabelSize)||11,fill=s.volcanoLabelColor||'#263238',used=[];
     out+=`<g data-gobject="volcano-labels" class="chart-object">${pool.map(d=>{const px=xMap(d.x),tw=Math.max(30,d.name.length*fs*.56);let anchor=px+8+tw<=p.l+p.w?'start':'end';if(anchor==='end'&&px-8-tw<p.l)anchor='start';let y=clamp(yMap(Math.min(d.y,my))-5,p.t+fs,p.t+p.h-2);const hit=v=>used.some(u=>Math.abs(u-v)<fs*1.15);if(hit(y)){let found=null;for(let k=1;k<=40;k++){const up=y-k*fs*1.15;if(up>=p.t+fs&&!hit(up)){found=up;break}}if(found==null)for(let k=1;k<=40;k++){const dn=y+k*fs*1.15;if(dn<=p.t+p.h-2&&!hit(dn)){found=dn;break}}if(found!=null)y=found}used.push(y);return `<text x="${px+(anchor==='start'?5:-5)}" y="${y}" text-anchor="${anchor}" font-size="${fs}" font-weight="${s.volcanoLabelWeight||400}" fill="${fill}">${esc(d.name)}</text>`}).join('')}</g>`;
   }
+  if(yb)out+='</g>';
   return out;
 }
 function galleryRadar(W,H){

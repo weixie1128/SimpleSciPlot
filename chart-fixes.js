@@ -327,7 +327,7 @@
   }
   // v1.9.75: 删掉 X 轴左端的“//”截断标记。直方图 X 轴被裁到非零起点是正常显示，
   // 轴本身并没有断开，这个标记只会挡住第一个刻度、看起来像断轴。
-  function drawNumericAxes(panel, { s, xMap, yMap, xTicks, yTicks, xStep, yStep, geometry, showXLabels = true, showYLabels = true, boxMode = true }) {
+  function drawNumericAxes(panel, { s, xMap, yMap, xTicks, yTicks, xStep, yStep, geometry, showXLabels = true, showYLabels = true, boxMode = true, yb = null }) {
     const axis = s.axisColor || '#20262b';
     const sw = num(s.axisWidth, 1.35);
     const tick = num(s.tickLength, 6);
@@ -336,7 +336,22 @@
     const xWeight = num(s.xTickWeight, 400);
     const yWeight = num(s.yTickWeight, 400);
     let out = '';
-    if (boxMode) {
+    if (yb) {
+      // v1.9.130：断轴时轴框改为分段路径，断口处留白并画断口斜杠。
+      const fw = num(s.frameWidth, 1.15);
+      const yPaths = x => `d="${yBreakAxisPaths(yb.model, x)}"`;
+      if (boxMode) {
+        out += `<path ${yPaths(panel.l)} fill="none" stroke="${axis}" stroke-width="${fw}"/>`;
+        out += `<path ${yPaths(panel.l + panel.w)} fill="none" stroke="${axis}" stroke-width="${fw}"/>`;
+        out += `<line x1="${panel.l}" y1="${panel.t}" x2="${panel.l + panel.w}" y2="${panel.t}" stroke="${axis}" stroke-width="${fw}"/>`;
+        out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${fw}"/>`;
+        out += yBreakMarks(yb.model, panel.l, axis, fw) + yBreakMarks(yb.model, panel.l + panel.w, axis, fw);
+      } else {
+        out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${sw}"/>`;
+        out += `<path ${yPaths(panel.l)} fill="none" stroke="${axis}" stroke-width="${sw}"/>`;
+        out += yBreakMarks(yb.model, panel.l, axis, sw);
+      }
+    } else if (boxMode) {
       out += `<rect x="${panel.l}" y="${panel.t}" width="${panel.w}" height="${panel.h}" fill="none" stroke="${axis}" stroke-width="${num(s.frameWidth, 1.15)}"/>`;
     } else {
       out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${sw}"/>`;
@@ -361,8 +376,13 @@
     }
     return out;
   }
-  function histogramHighlightSpec(s) {
-    if (s.histHighlight !== true) return null;
+  // v1.9.130：直方图数据层统一断轴裁剪（与其它图共用 yBreakClipDefs）。
+  function histogramBreakClip(bars, yb) {
+    if (!yb) return bars;
+    const uid = 'gybhx' + Math.random().toString(36).slice(2, 7);
+    return `<defs>${yBreakClipDefs(yb.model, uid)}</defs><g clip-path="url(#${uid})">${bars}</g>`;
+  }
+  function histogramHighlightSpec(s) {    if (s.histHighlight !== true) return null;
     const a = Number(s.histHlMin), b = Number(s.histHlMax);
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     return { min: Math.min(a, b), max: Math.max(a, b), color: s.histHighlightColor || '#E8A13C' };
@@ -1039,14 +1059,17 @@
         const yStep = yTicks.length > 1 ? yTicks[1] - yTicks[0] : 1;
         const panel = { l: base.l, t: top + gi * (panelHeight + panelGap), w: base.w, h: panelHeight };
         const xMap = mapLinear(display.domainMin, display.domainMax, panel.l, panel.l + panel.w);
-        const yMap = mapLinear(0, yMax, panel.t + panel.h, panel.t + 6);
-        out += drawHistogramBars(panel, heights, gi, xMap, yMap, geometry, s, false);
+        const yb = typeof galleryBrokenY === 'function' ? galleryBrokenY(0, yMax, panel) : null;
+        const yMap = yb ? yb.map : mapLinear(0, yMax, panel.t + panel.h, panel.t + 6);
+        const pyTicks = yb ? yb.ticks : yTicks;
+        out += histogramBreakClip(drawHistogramBars(panel, heights, gi, xMap, yMap, geometry, s, false), yb);
         // Axes are deliberately appended after bars so bars can never cover the X/Y axes.
         out += drawNumericAxes(panel, {
-          s, xMap, yMap, xTicks, yTicks, xStep, yStep, geometry: display,
+          s, xMap, yMap, xTicks, yTicks: pyTicks, xStep, yStep, geometry: display,
           showXLabels: true,
           showYLabels: true,
-          boxMode: String(s.frameMode || 'box') === 'box'
+          boxMode: String(s.frameMode || 'box') === 'box',
+          yb
         });
       });
       out += histogramDraggableAxisTitles(W, H, { ...base, t: top, h: availableHeight }, s);
@@ -1106,16 +1129,19 @@
     const legendReserve = legend.rows ? legend.height + 8 : 0;
     const panel = { ...base, t: base.t + legendReserve, h: Math.max(80, base.h - legendReserve) };
     const xMap = mapLinear(display.domainMin, display.domainMax, panel.l, panel.l + panel.w);
-    const yMap = mapLinear(0, yMax, panel.t + panel.h, panel.t + 6);
-    let out = legend.svg;
-    if (mode === 'dodge') out += drawDodgeBars(panel, allHeights, xMap, yMap, geometry, s);
-    else if (mode === 'stacked') out += drawStackedBars(panel, allHeights, xMap, yMap, geometry, s);
-    else groups.forEach((group, gi) => { out += drawHistogramBars(panel, allHeights[gi], gi, xMap, yMap, geometry, s, groups.length > 1); });
+    const yb = typeof galleryBrokenY === 'function' ? galleryBrokenY(0, yMax, panel) : null;
+    const yMap = yb ? yb.map : mapLinear(0, yMax, panel.t + panel.h, panel.t + 6);
+    let out = legend.svg, bars = '';
+    if (mode === 'dodge') bars = drawDodgeBars(panel, allHeights, xMap, yMap, geometry, s);
+    else if (mode === 'stacked') bars = drawStackedBars(panel, allHeights, xMap, yMap, geometry, s);
+    else groups.forEach((group, gi) => { bars += drawHistogramBars(panel, allHeights[gi], gi, xMap, yMap, geometry, s, groups.length > 1); });
+    out += histogramBreakClip(bars, yb);
     out += drawNumericAxes(panel, {
-      s, xMap, yMap, xTicks, yTicks, xStep, yStep, geometry: display,
+      s, xMap, yMap, xTicks, yTicks: yb ? yb.ticks : yTicks, xStep, yStep, geometry: display,
       showXLabels: true,
       showYLabels: true,
-      boxMode: String(s.frameMode || 'box') === 'box'
+      boxMode: String(s.frameMode || 'box') === 'box',
+      yb
     });
     out += histogramDraggableAxisTitles(W, H, panel, s);
     return out;
@@ -1255,6 +1281,9 @@
     // baseline fill and the rug marks can never cover the X axis (publication
     // convention: the axis frame stays on top of the data).
     let out = '';
+    // v1.9.130：断轴数据层统一裁剪，跨断口的曲线/填充自动断开。
+    const clipUid = yb ? 'gybk' + Math.random().toString(36).slice(2, 7) : '';
+    if (yb) out += `<defs>${yBreakClipDefs(yb.model, clipUid)}</defs><g clip-path="url(#${clipUid})">`;
     const dash = kdeDash(s.kdeLineStyle), dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
     const lineW = clampLocal(num(s.kdeLineWidth, 1.5), 0.5, 5);
     const lineOpacity = clampLocal(num(s.kdeLineOpacity, 1), 0.2, 1);
@@ -1295,12 +1324,13 @@
       body += kdeRugSvg(rows.filter(r => String(r.Group || 'All') === g).map(r => r.Value), xMap, p.t + p.h, st.color, s);
       out += `<g data-gobject="series" data-gseries="${i}" class="chart-object">${body}</g>`;
     });
+    if (yb) out += '</g>';
     // v0.20.0: frame / ticks / labels are drawn on top of the curves now.
-    out += commonAxes(W, H, p, xTicks, yTicks, v => xMap(v), yMap);
+    out += commonAxes(W, H, p, xTicks, yTicks, v => xMap(v), yMap, null, null, yb);
     out += kdeLegend(groups, W, p, s);
     return out;
   }
-  function kdePanelAxes(panel, s, xMap, yMap, xTicks, yTicks) {
+  function kdePanelAxes(panel, s, xMap, yMap, xTicks, yTicks, yb) {
     const axis = s.axisColor || '#20262b';
     const frame = s.frameColor || axis;
     const sw = num(s.axisWidth, 1.35);
@@ -1308,11 +1338,16 @@
     const tick = num(s.tickLength, 6);
     const xSize = num(s.xTickSize, 12), ySize = num(s.yTickSize, 12);
     let out = '';
+    const yPath = x => yb ? yBreakAxisPaths(yb.model, x) : `M${x},${panel.t} V${panel.t + panel.h}`;
     if (s.frameMode !== 'none') {
       out += `<line x1="${panel.l}" y1="${panel.t + panel.h}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${sw}"/>`;
-      out += `<line x1="${panel.l}" y1="${panel.t}" x2="${panel.l}" y2="${panel.t + panel.h}" stroke="${axis}" stroke-width="${sw}"/>`;
-      if (s.frameMode === 'lbr' || s.frameMode === 'box') out += `<line x1="${panel.l + panel.w}" y1="${panel.t}" x2="${panel.l + panel.w}" y2="${panel.t + panel.h}" stroke="${frame}" stroke-width="${fw}"/>`;
+      out += `<path d="${yPath(panel.l)}" fill="none" stroke="${axis}" stroke-width="${sw}"/>`;
+      if (s.frameMode === 'lbr' || s.frameMode === 'box') out += `<path d="${yPath(panel.l + panel.w)}" fill="none" stroke="${frame}" stroke-width="${fw}"/>`;
       if (s.frameMode === 'box') out += `<line x1="${panel.l}" y1="${panel.t}" x2="${panel.l + panel.w}" y2="${panel.t}" stroke="${frame}" stroke-width="${fw}"/>`;
+      if (yb) {
+        out += yBreakMarks(yb.model, panel.l, axis, sw);
+        if (s.frameMode === 'lbr' || s.frameMode === 'box') out += yBreakMarks(yb.model, panel.l + panel.w, frame, fw);
+      }
     }
     yTicks.forEach(v => {
       const y = yMap(v);
@@ -1364,7 +1399,10 @@
       const ymax = ymaxRaw > 0 ? ymaxRaw * 1.1 : 1;
       const panel = { l: p.l, t: top + gi * (panelH + gap), w: p.w, h: panelH };
       const xMap = scaleLinear(xMin, xMax, panel.l, panel.l + panel.w);
-      const yMap = scaleLinear(0, ymax, panel.t + panel.h, panel.t + 5);
+      // v1.9.130：分面模式每个面板的 Y 轴也走统一断轴。
+      const pyb = typeof galleryBrokenY === 'function' ? galleryBrokenY(0, ymax, panel) : null;
+      const yMap = pyb ? pyb.map : scaleLinear(0, ymax, panel.t + panel.h, panel.t + 5);
+      const pyTicks = pyb ? pyb.ticks : makeTicks(0, ymax, null, 4);
       let body = '';
       densities.forEach((d, bi) => {
         const left = geometry.domainMin + bi * geometry.binWidth;
@@ -1379,8 +1417,12 @@
       if (s.kdeFillEnabled && facetFillOpacity > 0) body += `<path d="${dPath} L${xMap(xMax)},${yMap(0)} L${xMap(xMin)},${yMap(0)} Z" fill="${st.fillColor || st.color}" fill-opacity="${facetFillOpacity}" stroke="none"/>`;
       body += `<path d="${dPath}" fill="none" stroke="${st.color}" stroke-opacity="${lineOpacity}" stroke-width="${lineW}"${dashAttr} stroke-linecap="round" stroke-linejoin="round"/>`;
       body += kdeRugSvg(vals, xMap, panel.t + panel.h, st.color, s);
+      if (pyb) {
+        const puid = 'gybkf' + Math.random().toString(36).slice(2, 7);
+        body = `<defs>${yBreakClipDefs(pyb.model, puid)}</defs><g clip-path="url(#${puid})">${body}</g>`;
+      }
       out += `<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`;
-      out += kdePanelAxes(panel, s, xMap, yMap, makeTicks(xMin, xMax, null, 7), makeTicks(0, ymax, null, 4));
+      out += kdePanelAxes(panel, s, xMap, yMap, makeTicks(xMin, xMax, null, 7), pyTicks, pyb);
     });
     out += histogramDraggableAxisTitles(W, H, p, s);
     return out;
@@ -1492,9 +1534,14 @@
       xr.ticks, yTicks,
       v => xMap(Number(v)),
       v => yMap(Number(v)),
-      { x: !!xr.log, y: !!yr.log }
+      { x: !!xr.log, y: !!yr.log },
+      null,
+      yb
     ) + scatterLegend(groups, W, p, s);
     out += `<clipPath id="galleryScatterClip"><rect x="${p.l}" y="${p.t}" width="${p.w}" height="${p.h}"/></clipPath><g clip-path="url(#galleryScatterClip)">`;
+    // v1.9.130：断轴数据层再套一层裁剪，跨断口的点/拟合线/置信带自动断开。
+    const clipUid = yb ? 'gybs' + Math.random().toString(36).slice(2, 7) : '';
+    if (yb) out += `<defs>${yBreakClipDefs(yb.model, clipUid)}</defs><g clip-path="url(#${clipUid})">`;
 
     const sizes = rows.map(r => r.Size).filter(Number.isFinite);
     const smin = sizes.length ? Math.min(...sizes) : 0;
@@ -1583,6 +1630,7 @@
       });
       out += scatterStatsSvg(rows, groups, table, p, xMap, yMap, s, false);
     }
+    if (yb) out += '</g>';
     out += '</g>';
     return out;
   }
