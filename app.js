@@ -579,6 +579,13 @@ const RADAR_THEMES={
   lavender:{name:'Soft lavender',grid:'#b8b0c8',spoke:'#8f86a3',inner:'#fbf9fe',outer:'#e2d9f0'}
 };
 
+// 彩色分区环状雷达图的外环配色（每种 12 色，按指标顺序循环）。
+const RADAR_RING_PALETTES={
+  macaron:['#F6BDC0','#F5D6A8','#F2E394','#CDE7B0','#A8DADC','#B8D8E8','#C3C0E8','#D8B4E2','#F1B7D6','#F7C8B4','#E8D6B3','#BFE3D0'],
+  morandi:['#C9ADA7','#D8C3A5','#E3D5CA','#B7B7A4','#A5A58D','#9CAEA9','#B8C0C8','#C4B7CB','#D6B8B8','#CBBBA0','#AFC2B7','#D3C4BC'],
+  rainbow:['#E64B35','#F39B7F','#F9C74F','#90BE6D','#43AA8B','#4D908E','#577590','#7B6D8D','#B56576','#E56B6F','#D08C60','#8AB17D']
+};
+
 const EXPERIMENT_CHARTS=['bar','line','curve','waterfall','bar3d'];
 const WORKFLOW_GOAL_DEFAULTS={compare:'bar',trend:'line',dist:'box',relation:'scatter',multi:'radar',composition:'stacked',diff:'volcano'};
 function isExperimentChart(type){return EXPERIMENT_CHARTS.includes(type)}
@@ -650,6 +657,8 @@ function normalizeTextSettings(){
   // 旧项目没有 radarDefaultsV120 标记，迁移一次；之后保留用户自己的开关与填充选择。
   if(g.radarDefaultsV120!==true){g.radarFill=true;if(state.gallery.seriesStyles&&typeof state.gallery.seriesStyles==='object')Object.values(state.gallery.seriesStyles).forEach(st=>{if(st&&st.markerFill!=='series')st.markerFill='series'});g.radarDefaultsV120=true}else g.radarFill=g.radarFill!==false;
   g.radarShowMarkers=g.radarShowMarkers!==false;g.radarLevels=Math.max(2,Number(g.radarLevels)||4);g.radarLabelOffset=Number(g.radarLabelOffset??30);g.radarShowTickLabels=g.radarShowTickLabels!==false;g.radarTickDecimals=(g.radarTickDecimals==null||g.radarTickDecimals===''||String(g.radarTickDecimals).toLowerCase()==='auto')?'auto':(Number.isFinite(Number(g.radarTickDecimals))?Number(g.radarTickDecimals):'auto');g.radarTickLabelSize=Number(g.radarTickLabelSize??11);g.radarTickLabelPosition=g.radarTickLabelPosition||'top';g.radarTickLabelOffset=Number(g.radarTickLabelOffset??10);g.radarTheme=g.radarTheme||'rose';g.radarGradientMode=g.radarGradientMode||'radial';g.radarGridColor=g.radarGridColor||'#c8aebc';g.radarSpokeColor=g.radarSpokeColor||'#9e8794';g.radarGridWidth=Number(g.radarGridWidth??.9);g.radarSpokeWidth=Number(g.radarSpokeWidth??1.15);g.radarBandMode='theme-gradient';g.radarSmartHighlight=g.radarSmartHighlight!==false;g.radarHighlightThreshold=0;g.radarHighlightStrength=Number(g.radarHighlightStrength??.24);
+  // v1.9.139：彩色分区环状雷达图（美化）默认参数。
+  g.radarBeautyStyle=g.radarBeautyStyle||'classic';g.radarRingWidth=Math.max(10,Math.min(60,Number(g.radarRingWidth)||28));g.radarRingPalette=g.radarRingPalette||'macaron';g.radarRingOpacity=Math.max(.15,Math.min(1,Number(g.radarRingOpacity)||.9));g.radarGridShape=g.radarGridShape||'auto';g.radarCircleMarkers=g.radarCircleMarkers!==false;g.radarRingGridTone=g.radarRingGridTone||'neutral';
   // v1.9.119：旧项目里雷达图可能存着 lineWidth=0（从饼图继承），渲染出来整条多边形线不可见，
   // 这里把 0 修正为一个可见的最小值。
   if(state.gallery.type==='radar'&&state.gallery.seriesStyles&&typeof state.gallery.seriesStyles==='object')Object.keys(state.gallery.seriesStyles).forEach(k=>{const st=state.gallery.seriesStyles[k];if(st&&!(Number(st.lineWidth)>0))st.lineWidth=1.2});
@@ -2534,7 +2543,7 @@ function gallerySpecificLayerIds(type=state.gallery.type){
   const map={
     hist:[['histogram','柱体与分箱']],kde:[['density','密度曲线']],box:[['box-elements','箱体 / 中位线 / 须线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],violin:[['violin-elements','小提琴 / 箱线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],
     scatter:[['regression','拟合线与相关系数'],['method-note','方法说明']],stacked:[['stack-mode','堆叠方式'],['stacked-error','误差棒与数值标注']],pie:[['pie-label','比例标签']],
-    heatmap:[['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']]
+    heatmap:[['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']]
   };return map[type]||[];
 }
 function galleryStudioLayers(){
@@ -2764,6 +2773,7 @@ function gallerySpecificPropertyHtml(type,id){
   if(id==='radar-ticks')return gallerySection('刻度数值',[gCheck('radarShowTickLabels','显示同心刻度数值'),gRange('radarTickLabelSize','字号',7,24,1),gSelect('radarTickLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarTickLabelColor','颜色'),gSelect('radarTickDecimals','小数位',[['auto','自动（按分段步长）'],[0,'0 位'],[1,'1 位'],[2,'2 位'],[3,'3 位'],[4,'4 位']]),gSelect('radarTickLabelPosition','数值位置',[['top','顶部轴旁'],['left','左侧'],['right','右侧']]),gRange('radarTickLabelOffset','距网格偏移',0,30,1)])+`<div class="hint">刻度数值默认按分段步长自动保留小数位，也可以手动固定。</div>`;
   if(id==='radar-labels')return gallerySection('轴标签（指标名称）',[gRange('radarLabelSize','字号',8,28,1),gSelect('radarLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarLabelColor','颜色'),gRange('radarLabelOffset','与网格的距离',8,70,1)])+`<div class="hint">轴标签是围绕雷达图外圈的指标名称，与内侧的刻度数值分开设置。</div>`;
   if(id==='radar-bg')return gallerySection('渐变背景',[gSelect('radarTheme','渐变色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name])),gSelect('radarGradientMode','渐变方向',[['radial','中心 → 外圈'],['left-right','左 → 右'],['right-left','右 → 左'],['top-bottom','上 → 下'],['bottom-top','下 → 上'],['diag-down','左上 → 右下'],['diag-up','左下 → 右上']]),gCheck('radarSmartHighlight','显示整张雷达图渐变背景')])+`<div class="hint">关闭渐变后使用纯白背景，网格与放射线仍然保留。</div>`;
+  if(id==='radar-beauty')return gallerySection('美化',[gSelect('radarBeautyStyle','美化样式',[['classic','经典雷达'],['ring','彩色分区环状']]),gRange('radarRingWidth','彩色环宽度',10,60,1),gSelect('radarRingPalette','彩色环配色',[['macaron','马卡龙'],['morandi','莫兰迪'],['rainbow','彩虹']]),gRange('radarRingOpacity','彩色环不透明度',.2,1,.05),gSelect('radarGridShape','网格形状',[['auto','跟随样式'],['polygon','多边形'],['circle','同心圆']]),gSelect('radarRingGridTone','环状网格线',[['neutral','中性灰'],['theme','跟随主题']]),gCheck('radarCircleMarkers','圆点标记')])+`<div class="hint">「彩色分区环状」会在每个指标外侧生成一个彩色扇区，数据填充自动降为 8%，网格默认改为同心圆并使用中性灰，指标名移到彩色环外侧；切回「经典雷达」即恢复原样。彩色环宽度建议 22–34。</div>`;
   if(id==='radar-series')return gallerySection('数据呈现',[gCheck('radarFill','数据多边形半透明填充'),gCheck('radarShowMarkers','显示形状标记'),gRange('radarPointSize','节点大小',0,10,.5)])+`<div class="method-badge"><b>默认论文模式：</b>数据多边形使用同系列半透明填充，节点为同系列实心色；每个系列的颜色、线宽和标记可在「数据对象」中单独调整。</div>`;
   if(id==='volcano-threshold')return gallerySection('差异阈值',[
     gNumber('volcanoFcThreshold','log₂FC 阈值（两侧对称）',0,20,.1),
@@ -6233,6 +6243,7 @@ function galleryVolcano(W,H){
 }
 function galleryRadar(W,H){
   const s=state.gallery.settings,rows=(state.gallery.rows||[]).filter(r=>r&&r.Group&&r.Indicator&&Number.isFinite(r.Value)),groups=[...new Set(rows.map(r=>r.Group))],inds=[...new Set(rows.map(r=>r.Indicator))],cx=W*.5,cy=H*.52,R=Math.min(W,H)*.34,n=Math.max(inds.length,3);
+  const ringStyle=s.radarBeautyStyle==='ring',ringW=ringStyle?clamp(Number(s.radarRingWidth)||28,8,80):0,ringColors=RADAR_RING_PALETTES[s.radarRingPalette]||RADAR_RING_PALETTES.macaron,ringOpacity=clamp(Number(s.radarRingOpacity)||.9,.15,1),gridShape=(!s.radarGridShape||s.radarGridShape==='auto')?(ringStyle?'circle':'polygon'):s.radarGridShape,ringNeutral=ringStyle&&s.radarRingGridTone!=='theme',gridColor=ringNeutral?'#c9ced3':s.radarGridColor,spokeColor=ringNeutral?'#b3bcc4':s.radarSpokeColor;
   const perInd=Object.fromEntries(inds.map(ind=>{const vals=rows.filter(r=>r.Indicator===ind).map(r=>r.Value).filter(Number.isFinite);return[ind,{min:Math.min(...vals),max:Math.max(...vals)}]}));
   const dataMin=Math.min(...inds.map(ind=>perInd[ind].min)),dataMax=Math.max(...inds.map(ind=>perInd[ind].max),dataMin+1),levelCount=Math.max(2,Number(s.radarLevels)||4);
   const minManual=String(s.radarMin??'').trim()!==''&&String(s.radarMin).toLowerCase()!=='auto'&&Number.isFinite(Number(s.radarMin)),maxManual=String(s.radarMax??'').trim()!==''&&String(s.radarMax).toLowerCase()!=='auto'&&Number.isFinite(Number(s.radarMax));
@@ -6246,9 +6257,11 @@ function galleryRadar(W,H){
   const tickDec=(rawTickDec==null||rawTickDec===''||String(rawTickDec).toLowerCase()==='auto')?stepDecimals:Math.max(Number(rawTickDec)||0,stepDecimals);
   let out='<g data-gobject="radar-grid" class="chart-object">';
   const polygonPoints=radius=>inds.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return`${cx+radius*Math.cos(a)},${cy+radius*Math.sin(a)}`}).join(' ');
+  // 美化：彩色分区环状外环。扇区位于数据区外侧，标签再放到扇区之外。
+  if(ringStyle){const half=Math.PI/n,inner=R+1,outer=R+ringW;for(let i=0;i<inds.length;i++){const a=-Math.PI/2+i*2*Math.PI/n,a0=a-half,a1=a+half;const d=[`M ${cx+inner*Math.cos(a0)} ${cy+inner*Math.sin(a0)}`,`A ${inner} ${inner} 0 0 1 ${cx+inner*Math.cos(a1)} ${cy+inner*Math.sin(a1)}`,`L ${cx+outer*Math.cos(a1)} ${cy+outer*Math.sin(a1)}`,`A ${outer} ${outer} 0 0 0 ${cx+outer*Math.cos(a0)} ${cy+outer*Math.sin(a0)}`,'Z'].join(' ');out+=`<path d="${d}" fill="${ringColors[i%ringColors.length]}" fill-opacity="${ringOpacity}" stroke="#ffffff" stroke-width="1.2"/>`}}
   // Radar background gradient is always clipped by the outer radar polygon.
   // Users can keep the existing center-to-edge gradient or switch to a directional gradient.
-  if(s.radarSmartHighlight!==false){
+  if(s.radarSmartHighlight!==false&&!ringStyle){
     const mode=s.radarGradientMode||'radial';
     if(mode==='radial'){
       const gradientSteps=24;
@@ -6277,7 +6290,7 @@ function galleryRadar(W,H){
   for(let k=1;k<=levelCount;k++){
     const pts=polygonPoints(R*k/levelCount);
     const gridW=Number(s.radarGridWidth)||0.6;
-    out+=`<polygon points="${pts}" fill="none" stroke="${s.radarGridColor}" stroke-width="${gridW}"${gridW<1?' class="radar-hairline"':''}/>`;
+    out+=gridShape==='circle'?`<circle cx="${cx}" cy="${cy}" r="${R*k/levelCount}" fill="none" stroke="${gridColor}" stroke-width="${gridW}"${gridW<1?' class="radar-hairline"':''}/>`:`<polygon points="${pts}" fill="none" stroke="${gridColor}" stroke-width="${gridW}"${gridW<1?' class="radar-hairline"':''}/>`;
     if(s.radarShowTickLabels){
       const rv=rawMin+tickStep*k;let tx=cx+tickOffset,ty=cy-R*k/levelCount+4,anchor='start';
       if(s.radarTickLabelPosition==='left'){tx=cx-R*k/levelCount-tickOffset;ty=cy+4;anchor='end'}
@@ -6287,8 +6300,8 @@ function galleryRadar(W,H){
   }
   if(s.radarShowTickLabels){let tx=cx+tickOffset,ty=cy+4,anchor='start';if(s.radarTickLabelPosition==='left'){tx=cx-tickOffset;anchor='end'}else if(s.radarTickLabelPosition==='right'){tx=cx+tickOffset;anchor='start'}out+=`<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="${tickSize}" font-weight="${s.radarTickLabelWeight||400}" fill="${s.radarTickLabelColor||s.yTickColor}">${formatNumber(rawMin,tickDec)}</text>`;}
   // Spokes use a separate, slightly stronger width for paper-style readability.
-  inds.forEach((ind,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),lx=cx+(R+labelOffset)*Math.cos(a),ly=cy+(R+labelOffset)*Math.sin(a);const anchor=Math.cos(a)>0.28?'start':Math.cos(a)<-0.28?'end':'middle';out+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${s.radarSpokeColor}" stroke-width="${s.radarSpokeWidth||s.radarGridWidth||0.6}"${(Number(s.radarSpokeWidth||s.radarGridWidth)||0.6)<1?' class="radar-hairline"':''}/><text x="${lx}" y="${ly+4}" text-anchor="${anchor}" font-size="${s.radarLabelSize}" font-weight="${s.radarLabelWeight||400}" fill="${s.radarLabelColor||'#000000'}">${esc(ind)}</text>`});out+='</g>';
-  groups.forEach((g,gi)=>{const st=getGallerySeriesStyle(gi),pts=inds.map((ind,i)=>{const row=rows.find(r=>r.Group===g&&r.Indicator===ind),v=row?row.Value:rawMin;let z;if(s.normalize){const mn=perInd[ind].min,mx=perInd[ind].max;z=(v-mn)/(mx-mn||1)}else z=(v-rawMin)/(rawMax-rawMin||1);z=clamp(z,0,1);const a=-Math.PI/2+i*2*Math.PI/n;return[cx+R*z*Math.cos(a),cy+R*z*Math.sin(a)]});const fillOpacity=Math.min(.35,Math.max(.08,(Number(st.opacity)||.65)*.3)),fillOn=s.radarFill!==false;let body=`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${fillOn?st.color:'none'}"${fillOn?` fill-opacity="${fillOpacity.toFixed(2)}"`:''} stroke="${st.color}" stroke-width="${st.lineWidth}"/>`;if(s.radarShowMarkers)pts.forEach(q=>body+=markerShapeSvg(st.markerShape,q[0],q[1],s.radarPointSize||st.pointSize,`fill="${st.markerFill==='series'?st.color:'white'}" stroke="${st.color}" stroke-width="1.2"`));out+=`<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`});out+=galleryLegend(groups);return out;
+  inds.forEach((ind,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),lr=R+(ringStyle?ringW+18:labelOffset),lx=cx+lr*Math.cos(a),ly=cy+lr*Math.sin(a);const anchor=Math.cos(a)>0.28?'start':Math.cos(a)<-0.28?'end':'middle';out+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${spokeColor}" stroke-width="${s.radarSpokeWidth||s.radarGridWidth||0.6}"${(Number(s.radarSpokeWidth||s.radarGridWidth)||0.6)<1?' class="radar-hairline"':''}/><text x="${lx}" y="${ly+4}" text-anchor="${anchor}" font-size="${s.radarLabelSize}" font-weight="${s.radarLabelWeight||400}" fill="${s.radarLabelColor||'#000000'}">${esc(ind)}</text>`});out+='</g>';
+  groups.forEach((g,gi)=>{const st=getGallerySeriesStyle(gi),pts=inds.map((ind,i)=>{const row=rows.find(r=>r.Group===g&&r.Indicator===ind),v=row?row.Value:rawMin;let z;if(s.normalize){const mn=perInd[ind].min,mx=perInd[ind].max;z=(v-mn)/(mx-mn||1)}else z=(v-rawMin)/(rawMax-rawMin||1);z=clamp(z,0,1);const a=-Math.PI/2+i*2*Math.PI/n;return[cx+R*z*Math.cos(a),cy+R*z*Math.sin(a)]});const fillOpacity=ringStyle?.08:Math.min(.35,Math.max(.08,(Number(st.opacity)||.65)*.3)),fillOn=s.radarFill!==false,lineW=ringStyle?Math.max(2,Number(st.lineWidth)||0):st.lineWidth,mkShape=ringStyle&&s.radarCircleMarkers!==false?'circle':st.markerShape;let body=`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${fillOn?st.color:'none'}"${fillOn?` fill-opacity="${fillOpacity.toFixed(2)}"`:''} stroke="${st.color}" stroke-width="${lineW}"/>`;if(s.radarShowMarkers)pts.forEach(q=>body+=markerShapeSvg(mkShape,q[0],q[1],s.radarPointSize||st.pointSize,`fill="${st.markerFill==='series'?st.color:'white'}" stroke="${st.color}" stroke-width="1.2"`));out+=`<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`});out+=galleryLegend(groups);return out;
 }
 
 function exportGallerySvg(){const svg=$('#gallerySvg');if(!svg){toast('请先生成图形');return}download(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),`SimpleSciPlot_${safeFile(galleryDef().name)}.svg`)}

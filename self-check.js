@@ -10,7 +10,7 @@
   // 仅在导出/画布层面生效的键；pointSize/opacity/pieBorder* 是“一键同步到各系列”的联动控件。
   var EXEMPT = { dpi: 1, format: 1, exportScale: 1, pointSize: 1, opacity: 1, pieBorderWidth: 1, pieBorderColor: 1 };
   // 需要额外打开才进入渲染分支的数值门槛。
-  var PROBE = { volcano: { volcanoTopN: 10 } };
+  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' } };
 
   function clone(value) {
     try { return structuredClone(value); } catch (e) { return JSON.parse(JSON.stringify(value)); }
@@ -40,28 +40,34 @@
       var def = galleryDef();
       sandbox.rows = normalizeGalleryRows(galleryTemplateRows(type), def.schema);
       var keys = panelKeys(type);
-      // 打开所有布尔开关，让“仅勾选后才读取”的样式项也进入渲染路径。
-      Object.keys(sandbox.settings).forEach(function (k) {
-        if (typeof sandbox.settings[k] === 'boolean') sandbox.settings[k] = true;
-      });
-      if (type === 'heatmap') sandbox.settings.heatmapPalette = 'custom';
-      if (PROBE[type]) Object.keys(PROBE[type]).forEach(function (k) { sandbox.settings[k] = PROBE[type][k]; });
+      var baseSettings = sandbox.settings;
       var read = new Set();
-      sandbox.settings = new Proxy(sandbox.settings, {
-        get: function (target, prop, receiver) {
-          if (typeof prop === 'string') read.add(prop);
-          return Reflect.get(target, prop, receiver);
-        },
-        has: function (target, prop) {
-          if (typeof prop === 'string') read.add(prop);
-          return Reflect.has(target, prop);
-        },
-        set: function (target, prop, value, receiver) {
-          return Reflect.set(target, prop, value, receiver);
-        }
+      // 雷达图要分别跑“经典”和“环状”两遍，取并集，避免样式切换造成的误报。
+      var passes = type === 'radar' ? [null, PROBE.radar] : (PROBE[type] ? [null, PROBE[type]] : [null]);
+      passes.forEach(function (extra) {
+        var settings = Object.assign({}, baseSettings, extra || {});
+        // 打开所有布尔开关，让“仅勾选后才读取”的样式项也进入渲染路径。
+        Object.keys(settings).forEach(function (k) {
+          if (typeof settings[k] === 'boolean') settings[k] = true;
+        });
+        if (type === 'heatmap') settings.heatmapPalette = 'custom';
+        if (type === 'radar' && !extra) settings.radarBeautyStyle = 'classic';
+        sandbox.settings = new Proxy(settings, {
+          get: function (target, prop, receiver) {
+            if (typeof prop === 'string') read.add(prop);
+            return Reflect.get(target, prop, receiver);
+          },
+          has: function (target, prop) {
+            if (typeof prop === 'string') read.add(prop);
+            return Reflect.has(target, prop);
+          },
+          set: function (target, prop, value, receiver) {
+            return Reflect.set(target, prop, value, receiver);
+          }
+        });
+        analyzeGalleryData();
+        gallerySvgMarkup('sspSelfCheckSvg', false);
       });
-      analyzeGalleryData();
-      gallerySvgMarkup('sspSelfCheckSvg', false);
       var missing = [];
       keys.forEach(function (key) {
         if (!read.has(key) && !EXEMPT[key]) missing.push(key);
