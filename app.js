@@ -2773,7 +2773,11 @@ function gallerySpecificPropertyHtml(type,id){
   if(id==='radar-ticks')return gallerySection('刻度数值',[gCheck('radarShowTickLabels','显示同心刻度数值'),gRange('radarTickLabelSize','字号',7,24,1),gSelect('radarTickLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarTickLabelColor','颜色'),gSelect('radarTickDecimals','小数位',[['auto','自动（按分段步长）'],[0,'0 位'],[1,'1 位'],[2,'2 位'],[3,'3 位'],[4,'4 位']]),gSelect('radarTickLabelPosition','数值位置',[['top','顶部轴旁'],['left','左侧'],['right','右侧']]),gRange('radarTickLabelOffset','距网格偏移',0,30,1)])+`<div class="hint">刻度数值默认按分段步长自动保留小数位，也可以手动固定。</div>`;
   if(id==='radar-labels')return gallerySection('轴标签（指标名称）',[gRange('radarLabelSize','字号',8,28,1),gSelect('radarLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarLabelColor','颜色'),gRange('radarLabelOffset','与网格的距离',8,70,1)])+`<div class="hint">轴标签是围绕雷达图外圈的指标名称，与内侧的刻度数值分开设置。</div>`;
   if(id==='radar-bg')return gallerySection('渐变背景',[gSelect('radarTheme','渐变色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name])),gSelect('radarGradientMode','渐变方向',[['radial','中心 → 外圈'],['left-right','左 → 右'],['right-left','右 → 左'],['top-bottom','上 → 下'],['bottom-top','下 → 上'],['diag-down','左上 → 右下'],['diag-up','左下 → 右上']]),gCheck('radarSmartHighlight','显示整张雷达图渐变背景')])+`<div class="hint">关闭渐变后使用纯白背景，网格与放射线仍然保留。</div>`;
-  if(id==='radar-beauty')return gallerySection('美化',[gSelect('radarBeautyStyle','美化样式',[['classic','经典雷达'],['ring','彩色分区环状']]),gRange('radarRingWidth','彩色环宽度',10,60,1),gSelect('radarRingPalette','彩色环配色',[['macaron','马卡龙'],['morandi','莫兰迪'],['rainbow','彩虹']]),gRange('radarRingOpacity','彩色环不透明度',.2,1,.05),gSelect('radarGridShape','网格形状',[['auto','跟随样式'],['polygon','多边形'],['circle','同心圆']]),gSelect('radarRingGridTone','环状网格线',[['neutral','中性灰'],['theme','跟随主题']]),gCheck('radarCircleMarkers','圆点标记')])+`<div class="hint">「彩色分区环状」会在每个指标外侧生成一个彩色扇区，数据填充自动降为 8%，网格默认改为同心圆并使用中性灰，指标名移到彩色环外侧；切回「经典雷达」即恢复原样。彩色环宽度建议 22–34。</div>`;
+  if(id==='radar-beauty'){
+    const inds=[...new Set((state.gallery.rows||[]).map(r=>r.Indicator).filter(Boolean))],pal=RADAR_RING_PALETTES[s.radarRingPalette]||RADAR_RING_PALETTES.macaron;
+    const colorFields=inds.length?inds.map((ind,i)=>{const c=s['radarRingColor'+i]||pal[i%pal.length];return `<div class="field"><label><span>${i+1}. ${esc(ind)}</span><output data-gout="radarRingColor${i}">${esc(c)}</output></label><input data-gsetting="radarRingColor${i}" type="color" value="${c}"></div>`}).join(''):'<div class="hint">导入数据后，可在这里为每个彩色圆环单独选色。</div>';
+    return gallerySection('美化',[gSelect('radarBeautyStyle','美化样式',[['classic','经典雷达'],['ring','彩色分区环状']]),gRange('radarRingWidth','彩色环宽度',10,60,1),gSelect('radarRingPalette','彩色环配色',[['macaron','马卡龙'],['morandi','莫兰迪'],['rainbow','彩虹']]),gRange('radarRingOpacity','彩色环不透明度',.2,1,.05),gSelect('radarGridShape','网格形状',[['auto','跟随样式'],['polygon','多边形'],['circle','同心圆']]),gSelect('radarRingGridTone','环状网格线',[['neutral','中性灰'],['theme','跟随主题']]),gCheck('radarCircleMarkers','圆点标记'),colorFields,`<div style="margin:6px 0 8px"><button type="button" data-action="radar-ring-reset" class="ghost" style="padding:6px 12px;border:1px solid #c9d2d8;border-radius:5px;background:#fff;cursor:pointer">恢复预设配色</button></div>`])+`<div class="hint">「彩色分区环状」会在每个指标外侧生成一个彩色扇区，数据填充自动降为 8%，网格默认改为同心圆并使用中性灰，指标名移到彩色环外侧；切回「经典雷达」即恢复原样。彩色环宽度建议 22–34。也可以直接点击图上的彩色圆环，自动定位到对应颜色。</div>`;
+  }
   if(id==='radar-series')return gallerySection('数据呈现',[gCheck('radarFill','数据多边形半透明填充'),gCheck('radarShowMarkers','显示形状标记'),gRange('radarPointSize','节点大小',0,10,.5)])+`<div class="method-badge"><b>默认论文模式：</b>数据多边形使用同系列半透明填充，节点为同系列实心色；每个系列的颜色、线宽和标记可在「数据对象」中单独调整。</div>`;
   if(id==='volcano-threshold')return gallerySection('差异阈值',[
     gNumber('volcanoFcThreshold','log₂FC 阈值（两侧对称）',0,20,.1),
@@ -3067,7 +3071,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
-    if(['heatmapPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapPalette','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
@@ -3099,6 +3103,18 @@ function bindGalleryStudioPropertyInputs(){
   const gpf=$('#galleryPaletteFile');if(gpf)gpf.onchange=e=>{const f=e.target.files[0];if(f)galleryImportPalette(f);gpf.value=''};
   $$('[data-action="gallery-save-style"]').forEach(b=>b.addEventListener('click',galleryExportStyle));
   $$('[data-action="gallery-load-style"]').forEach(b=>b.addEventListener('click',()=>$('#galleryStyleFile')?.click()));
+  $$('[data-action="radar-ring-reset"]').forEach(b=>b.addEventListener('click',()=>{const s=state.gallery.settings;Object.keys(s).forEach(k=>{if(/^radarRingColor\d+$/.test(k))delete s[k]});renderGalleryStudioProperties();renderGalleryStudioCanvas()}));
+  if(!window.__radarRingPickBound){
+    window.__radarRingPickBound=true;
+    document.addEventListener('click',e=>{
+      const sec=e.target&&e.target.closest?e.target.closest('[data-radar-sector]'):null;
+      if(!sec||state.chart.mode!=='gallery'||state.gallery.type!=='radar')return;
+      e.stopPropagation();e.preventDefault();
+      const i=Number(sec.getAttribute('data-radar-sector'));state.gallery.selected='radar-beauty';renderGalleryStudioProperties();
+      const input=document.querySelector(`[data-gsetting="radarRingColor${i}"]`);
+      if(input){input.scrollIntoView({block:'center'});input.focus();input.click()}
+    },true);
+  }
   const gsf=$('#galleryStyleFile');if(gsf)gsf.onchange=e=>{const f=e.target.files[0];if(f)galleryImportStyle(f);gsf.value=''};
   const gmna=$('#galleryMethodNoteArea');if(gmna)gmna.oninput=()=>{state.gallery.settings.methodNoteCopy=gmna.value};
   const grg=$('#galleryRegenMethodNote');if(grg)grg.onclick=()=>{delete state.gallery.settings.methodNoteCopy;renderGalleryStudioProperties()};
@@ -6258,7 +6274,7 @@ function galleryRadar(W,H){
   let out='<g data-gobject="radar-grid" class="chart-object">';
   const polygonPoints=radius=>inds.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return`${cx+radius*Math.cos(a)},${cy+radius*Math.sin(a)}`}).join(' ');
   // 美化：彩色分区环状外环。扇区位于数据区外侧，标签再放到扇区之外。
-  if(ringStyle){const half=Math.PI/n,inner=R+1,outer=R+ringW;for(let i=0;i<inds.length;i++){const a=-Math.PI/2+i*2*Math.PI/n,a0=a-half,a1=a+half;const d=[`M ${cx+inner*Math.cos(a0)} ${cy+inner*Math.sin(a0)}`,`A ${inner} ${inner} 0 0 1 ${cx+inner*Math.cos(a1)} ${cy+inner*Math.sin(a1)}`,`L ${cx+outer*Math.cos(a1)} ${cy+outer*Math.sin(a1)}`,`A ${outer} ${outer} 0 0 0 ${cx+outer*Math.cos(a0)} ${cy+outer*Math.sin(a0)}`,'Z'].join(' ');out+=`<path d="${d}" fill="${ringColors[i%ringColors.length]}" fill-opacity="${ringOpacity}" stroke="#ffffff" stroke-width="1.2"/>`}}
+  if(ringStyle){const half=Math.PI/n,inner=R+1,outer=R+ringW;for(let i=0;i<inds.length;i++){const a=-Math.PI/2+i*2*Math.PI/n,a0=a-half,a1=a+half;const d=[`M ${cx+inner*Math.cos(a0)} ${cy+inner*Math.sin(a0)}`,`A ${inner} ${inner} 0 0 1 ${cx+inner*Math.cos(a1)} ${cy+inner*Math.sin(a1)}`,`L ${cx+outer*Math.cos(a1)} ${cy+outer*Math.sin(a1)}`,`A ${outer} ${outer} 0 0 0 ${cx+outer*Math.cos(a0)} ${cy+outer*Math.sin(a0)}`,'Z'].join(' '),custom=s['radarRingColor'+i],fill=(typeof custom==='string'&&custom.trim())?custom:ringColors[i%ringColors.length];out+=`<path data-radar-sector="${i}" d="${d}" fill="${fill}" fill-opacity="${ringOpacity}" stroke="#ffffff" stroke-width="1.2" style="cursor:pointer"/>`}}
   // Radar background gradient is always clipped by the outer radar polygon.
   // Users can keep the existing center-to-edge gradient or switch to a directional gradient.
   if(s.radarSmartHighlight!==false&&!ringStyle){
