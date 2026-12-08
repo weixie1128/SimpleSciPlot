@@ -575,7 +575,7 @@
         } else {
           const ratio = clampLocal(num(s.legendSwatchRatio, 1.6), 0.6, 5);
           const swH = Math.min(marker / ratio, marker * 0.92), swW = swH * ratio;
-          items += `<rect x="${x + (marker - swW) / 2}" y="${markerY + (marker - swH) / 2}" width="${swW}" height="${swH}" fill="${st.color}"/>`;
+          items += `<rect x="${x + (marker - swW) / 2}" y="${markerY + (marker - swH) / 2}" width="${swW}" height="${swH}" fill="${st.color}" stroke="${s.legendSwatchBorder ? (st.borderColor || st.color) : 'none'}" stroke-width="${s.legendSwatchBorder ? Math.max(.45, num(st.lineWidth, s.lineWidth)) : 0}"/>`;
         }
         items += `<text x="${x + marker + markerGap}" y="${baseline}" font-size="${fontSize}" font-weight="${num(s.legendWeight, 400)}" fill="${s.legendColor || '#263238'}">${esc(item.g)}</text>`;
         x += item.w;
@@ -1236,7 +1236,7 @@
         const swRatio = clampLocal(num(s.legendSwatchRatio, 1.6), 0.6, 5);
         let swW = Math.min(symbol, font * 2.2), swH = swW / swRatio;
         if (swH > font * 1.15) { swH = font * 1.15; swW = swH * swRatio; }
-        content += `<rect x="${x + (symbol - swW) / 2}" y="${cy - swH / 2}" width="${swW}" height="${swH}" fill="${st.fillColor || st.color}" fill-opacity="${clampLocal(num(s.kdeLineOpacity, 1), 0.2, 1)}" stroke="${st.color}" stroke-width="0.8"/>`;
+        content += `<rect x="${x + (symbol - swW) / 2}" y="${cy - swH / 2}" width="${swW}" height="${swH}" fill="${st.fillColor || st.color}" fill-opacity="${clampLocal(num(s.kdeLineOpacity, 1), 0.2, 1)}" stroke="${s.legendSwatchBorder ? (st.borderColor || st.color) : st.color}" stroke-width="${s.legendSwatchBorder ? Math.max(.8, num(st.lineWidth, s.lineWidth)) : 0.8}"/>`;
         content += `<text x="${x + symbol + 9}" y="${y + font}" font-size="${font}" font-weight="${s.legendWeight}" fill="${lColor}">${esc(g)}</text>`;
       } else {
         content += `<line x1="${x}" y1="${cy}" x2="${x + symbol}" y2="${cy}" stroke="${st.color}" stroke-width="${lineW}" stroke-opacity="${clampLocal(num(s.kdeLineOpacity, 1), 0.2, 1)}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`;
