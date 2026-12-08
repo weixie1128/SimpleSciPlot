@@ -5090,11 +5090,11 @@ function cssEscape(s){return String(s).replace(/([:\.])/g,'\\$1')}
 
 // ===== v0.5.0 通用图表库：模板、初步分析与首批通用图形 =====
 const GALLERY_SCHEMAS={
-  univariate:{name:'单变量长表',columns:['Group','Value'],description:'每行一个原始观测值。Group 可用于多组叠加或比较；只有一组时也保留 Group 列。'},
-  xy:{name:'XY 关系长表',columns:['Group','X','Y','Size'],description:'X、Y 为两个连续变量；Size 仅气泡图使用，普通散点图可以留空。'},
-  composition:{name:'组成数据长表',columns:['Category','Component','Value','Error'],description:'Category 为横坐标类别，Component 为类别内部组成；Error 为误差（SD/SE），用于堆叠图的误差棒，可留空；饼图可将 Category 全部填写为 Overall。列名写成 A-1、A-2、A-3 时视为 A 组的平行样本，堆叠图默认取平均并只画一根 A 柱子。'},
-  matrix:{name:'多指标矩阵',columns:['Group','Moisture','pH','TBARS','Color_a','Texture'],description:'每行一个样本，每个数值指标占一列。用于相关性热图，并为后续 PCA、HCA 共用。'},
-  radar:{name:'雷达图宽表',columns:['Group','Indicator 1','Indicator 2','Indicator 3','…'],description:'第一列始终是分组名 / 样品名，第一行其余列都是测得指标。导入时会自动把宽表转为雷达图数据；也兼容旧版 Group-Indicator-Value 长表。'},
+  univariate:{name:'单变量长表',columns:['Group','Value'],description:'每行一个原始观测值。Group 可用于多组叠加或比较；只有一组时也保留 Group 列。组名末尾写 -1 / _1 / R1 / 重复1（如 A-1、A-2、A-3）会按 A 组的平行样本自动合并；完全相同的组名视为重复测定，都只显示一组 A。'},
+  xy:{name:'XY 关系长表',columns:['Group','X','Y','Size'],description:'X、Y 为两个连续变量；Size 仅气泡图使用，普通散点图可以留空。Group 末尾带 -1 / _1 / R1 时按平行样本归入同一组。'},
+  composition:{name:'组成数据长表',columns:['Category','Component','Value','Error'],description:'Category 为横坐标类别，Component 为类别内部组成；Error 为误差（SD/SE），用于堆叠图的误差棒，可留空；饼图可将 Category 全部填写为 Overall。列名写成 A-1、A-2、A-3 时视为 A 组的平行样本，堆叠图默认取平均并只画一根 A 柱子；完全相同的列名视为重复测定。'},
+  matrix:{name:'多指标矩阵',columns:['Group','Moisture','pH','TBARS','Color_a','Texture'],description:'每行一个样本，每个数值指标占一列。用于相关性热图，并为后续 PCA、HCA 共用。列名末尾带 -1 / _1 / R1 的平行指标列会自动取平均合并为一列。'},
+  radar:{name:'雷达图宽表',columns:['Group','Indicator 1','Indicator 2','Indicator 3','…'],description:'第一列始终是分组名 / 样品名，第一行其余列都是测得指标。导入时会自动把宽表转为雷达图数据；也兼容旧版 Group-Indicator-Value 长表。组名末尾带 -1 / _1 / R1 时按平行样本取平均合并为一组。'},
   volcano:{name:'差异分析长表',columns:['Feature','FC','logFC','Pvalue','Padj'],description:'每行一个特征（基因、代谢物、蛋白或指标）。Feature 为名称；FC 为原始差异倍数，logFC 为已取 log₂ 的值（二选一，只填 FC 会自动计算 log₂）；Pvalue 为原始 P 值；Padj 为校正 P 值 / FDR（可留空，留空时使用 Pvalue）。'}
 };
 
@@ -5320,26 +5320,44 @@ async function handleGalleryFile(file){
 }
 function pickAlias(row,aliases){const keys=Object.keys(row);for(const a of aliases){const key=keys.find(k=>String(k).trim().toLowerCase()===a.toLowerCase());if(key!=null)return row[key]}return''}
 function numOrNull(v){if(v==null||String(v).trim()==='')return null;const n=Number(String(v).trim());return Number.isFinite(n)?n:null}
+// v1.9.136：所有模板统一识别列名末尾的 -1 / _1 / R1 / 重复1 为同一组的平行样本；
+// 完全相同的列名/组名视为重复测定。两者都按平均值合并，默认只画一组。
+const GALLERY_PARALLEL_RE=/^(.*?)(?:[\s_\-–—]+)(?:R|Rep(?:licate)?|重复)?\s*(\d+)$/i;
+function galleryParallelBase(name){
+  const raw=String(name??'').trim();
+  const dup=raw.match(/^(.*)_(\d+)$/);
+  const base=dup&&String(dup[1]||'').trim()?dup[1].trim():raw;
+  const m=base.match(GALLERY_PARALLEL_RE);
+  return m&&String(m[1]||'').trim()?m[1].trim():raw;
+}
+function galleryAverageByKey(rows,keyFn,buildFn){
+  const acc=new Map();
+  rows.forEach(r=>{const key=keyFn(r);if(!acc.has(key))acc.set(key,[]);acc.get(key).push(r)});
+  return [...acc.values()].map(buildFn);
+}
 function normalizeGalleryRows(rows,schema){
   const textKey=(k)=>String(k??'').trim();
   const firstKey=(r)=>Object.keys(r||{})[0];
   if(schema==='radar'){
     const out=[];
+    const finish=()=>galleryAverageByKey(out,r=>`${galleryParallelBase(r.Group)}\u0001${r.Indicator}`,rs=>({Group:galleryParallelBase(rs[0].Group),Indicator:rs[0].Indicator,Value:rs.reduce((s,r)=>s+Number(r.Value),0)/rs.length})).filter(r=>r.Group&&r.Indicator&&r.Value!=null);
     rows.forEach((r,i)=>{
       const group=String(pickAlias(r,['Group','Sample','Sample name','Treatment','Condition','组别','处理','分组','样品','样品名','样本','样本名'])||'').trim();
       const indicator=String(pickAlias(r,['Indicator','Variable','Metric','指标','变量'])||'').trim();
       const longValue=numOrNull(pickAlias(r,['Value','Score','Measurement','数值','评分','值']));
       if(group&&indicator&&longValue!=null){out.push({Group:group,Indicator:indicator,Value:longValue});return;}
     });
-    if(out.length)return out.filter(r=>r.Group&&r.Indicator&&r.Value!=null);
+    if(out.length)return finish();
     const keys=Object.keys(rows[0]||{});
     if(rows.length>keys.length){
       const indCol=keys[0],groups=keys.slice(1);
-      rows.forEach(r=>{const ind=String(r[indCol]??'').trim();groups.forEach(g=>{const v=numOrNull(r[g]);if(ind&&v!=null)out.push({Group:textKey(g),Indicator:ind,Value:v})})});
+      const buckets=new Map();
+      groups.forEach(g=>{const b=galleryParallelBase(textKey(g));if(!buckets.has(b))buckets.set(b,[]);buckets.get(b).push(g)});
+      rows.forEach(r=>{const ind=String(r[indCol]??'').trim();buckets.forEach((cols,base)=>{const vals=cols.map(g=>numOrNull(r[g])).filter(v=>v!=null);if(ind&&vals.length)out.push({Group:base,Indicator:ind,Value:mean(vals)})})});
     }else{
       rows.forEach((r,i)=>{const gKey=keys.find(k=>['group','sample','sample name','treatment','condition','组别','处理','分组','样品','样品名','样本','样本名'].includes(textKey(k).toLowerCase()))||firstKey(r);const gName=String(r[gKey]??`Group ${i+1}`).trim();keys.forEach(k=>{if(k===gKey)return;const v=numOrNull(r[k]);if(v!=null)out.push({Group:gName,Indicator:textKey(k),Value:v})})});
     }
-    return out.filter(r=>r.Group&&r.Indicator&&r.Value!=null);
+    return finish();
   }
   if(schema==='volcano'){
     const out=[];
@@ -5361,7 +5379,9 @@ function normalizeGalleryRows(rows,schema){
       if(val!=null){out.push({SampleID:String(pickAlias(r,['SampleID','Sample','ID','样品编号','样本编号'])||`S${i+1}`),Group:String(pickAlias(r,['Group','Treatment','Condition','组别','分组','处理'])||'All'),Value:val});return;}
       const keys=Object.keys(r||{}),gKey=keys.find(k=>['group','treatment','condition','sample','sample name','组别','分组','处理','样品','样本'].includes(textKey(k).toLowerCase()))||firstKey(r),g=String(r[gKey]??`Group ${i+1}`).trim();
       keys.forEach(k=>{if(k===gKey)return;const v=numOrNull(r[k]);if(v!=null)out.push({SampleID:`${g}-${textKey(k)}`,Group:g,Value:v})});
-    });return out;
+    });
+    // 平行样本/同名组按平均值合成一组，盒图、小提琴图、直方图、KDE 都只画一组。
+    return out.map(r=>({...r,Group:galleryParallelBase(r.Group)}));
   }
   if(schema==='composition'){
     const out=[];
@@ -5375,7 +5395,16 @@ function normalizeGalleryRows(rows,schema){
       // segment. Blank header columns are ignored too.
       const errorKey=keys.find(k=>['error','sd','se','std','stddev','误差','标准差','标准误'].includes(textKey(k).toLowerCase())),rowError=errorKey?numOrNull(r[errorKey]):null;
       keys.forEach(k=>{if(k===cKey||k===errorKey)return;const kk=textKey(k);if(!kk)return;if(['total','合计','总量','总和','总计','sum'].includes(kk.toLowerCase()))return;const n=numOrNull(r[k]);if(n!=null)out.push({Category:cat,Component:kk,Value:n,totalError:rowError})});
-    });return out;
+    });
+    // 饼图没有“平行/分别显示”开关，平行组分直接合并为平均值；堆叠图保留原始行，
+    // 由堆叠模型负责合并、计算 SD 和“平行样本处理”切换。
+    if(state.gallery.type==='pie'){
+      return galleryAverageByKey(out,r=>`${r.Category}\u0001${galleryParallelBase(r.Component)}`,rs=>{
+        const errs=rs.map(r=>r.Error).filter(v=>v!=null);
+        return {...rs[0],Component:galleryParallelBase(rs[0].Component),Value:rs.reduce((s,r)=>s+Number(r.Value),0)/rs.length,Error:errs.length?errs.reduce((a,b)=>a+b,0)/errs.length:null};
+      }).filter(r=>Number.isFinite(r.Value));
+    }
+    return out;
   }
   if(schema==='xy'){
     const out=[];
@@ -5384,10 +5413,17 @@ function normalizeGalleryRows(rows,schema){
       if(x!=null&&y!=null){out.push({SampleID:String(pickAlias(r,['SampleID','Sample','ID','样品编号','样本编号'])||`S${i+1}`),Group:String(pickAlias(r,['Group','Treatment','Condition','组别','分组','处理'])||'All'),X:x,Y:y,Size:numOrNull(pickAlias(r,['Size','大小']))});return;}
       const keys=Object.keys(r||{}),xKey=keys.find(k=>['x','time','wavelength','concentration','temperature','变量x','横坐标'].includes(textKey(k).toLowerCase()))||firstKey(r),xv=numOrNull(r[xKey]);if(xv==null)return;
       keys.forEach(k=>{if(k===xKey)return;const yv=numOrNull(r[k]);if(yv!=null)out.push({SampleID:`S${i+1}-${textKey(k)}`,Group:textKey(k),X:xv,Y:yv,Size:null})});
-    });return out;
+    });
+    // 散点保留每个点，只把 A-1 / A-2 / A-3 归到同一组 A。
+    return out.map(r=>({...r,Group:galleryParallelBase(r.Group)}));
   }
   return rows.map((r,i)=>{
-    const out={SampleID:String(pickAlias(r,['SampleID','Sample','ID','样品编号','样本编号'])||`S${i+1}`),Group:String(pickAlias(r,['Group','Treatment','Condition','组别','分组','处理'])||'All')};Object.keys(r).forEach(k=>{if(!['sampleid','sample','id','样品编号','样本编号','group','treatment','condition','组别','分组','处理'].includes(textKey(k).toLowerCase())){const n=numOrNull(r[k]);if(n!=null)out[textKey(k)]=n}});return out;
+    const out={SampleID:String(pickAlias(r,['SampleID','Sample','ID','样品编号','样本编号'])||`S${i+1}`),Group:String(pickAlias(r,['Group','Treatment','Condition','组别','分组','处理'])||'All')};
+    // 热图/相关矩阵：A-1、A-2、A-3 列按平均值合并为 A 列；同名数值列同样按重复取平均。
+    const buckets=new Map();
+    Object.keys(r).forEach(k=>{if(['sampleid','sample','id','样品编号','样本编号','group','treatment','condition','组别','分组','处理'].includes(textKey(k).toLowerCase()))return;const n=numOrNull(r[k]);if(n==null)return;const base=galleryParallelBase(textKey(k));if(!buckets.has(base))buckets.set(base,[]);buckets.get(base).push(n)});
+    buckets.forEach((vals,base)=>{out[base]=vals.reduce((a,b)=>a+b,0)/vals.length});
+    return out;
   }).filter(r=>Object.keys(r).some(k=>!['SampleID','Group'].includes(k)&&Number.isFinite(r[k])));
 }
 
