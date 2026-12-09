@@ -6322,7 +6322,11 @@ function galleryRadar(W,H){
     const fs=Number(s.radarLabelSize)||12;let labelMarkup;
     if(ringLabelInside){
       // 文字沿色带弧线排布：用 textPath 让每个标签跟随所在扇区的弧度。
-      const arcR=lr+fs*.35,raw=a*180/Math.PI+90,flip=raw>90&&raw<270;
+      // v1.9.146：textPath 的基线落在弧线上，字形只向“文字上方”伸展。翻转的标签
+      // （下半圈）字形朝圆心、未翻转的朝外，若统一用同一半径，标签会一半贴内沿、
+      // 一半贴外沿。这里按翻转方向反向补偿 0.35 字高，让所有标签的视觉中心都落在 lr。
+      const raw=a*180/Math.PI+90,flip=raw>90&&raw<270;
+      const arcR=Math.max(2,lr+(flip?fs*.35:-fs*.35));
       const textW=[...ind].reduce((w,ch)=>w+(/[\u4e00-\u9fff]/.test(ch)?1:.58),0)*fs;
       const span=Math.min((2*Math.PI/n)*.86,Math.max(textW*1.18/arcR,.06));
       const a0=flip?a+span:a-span,a1=flip?a-span:a+span,sweep=flip?0:1;
