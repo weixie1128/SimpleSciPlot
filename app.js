@@ -3041,6 +3041,8 @@ function bindGalleryStudioPropertyInputs(){
     // pieBorderColor 允许留空（留空=跟随扇区色），所以 data-color-text 校验放行空值
     if(el.dataset.colorText && !/^#[0-9a-f]{6}$/i.test(String(v)) && !(key==='pieBorderColor' && String(v).trim()===''))return;
     state.gallery.settings[key]=v;
+    // v1.9.148：切到环形热图时补成行 + 列聚类，保证行树和列树同时出现（可再改回）。
+    if(key==='heatmapBeautyStyle'&&v==='circular'&&state.gallery.settings.heatmapCluster==='rows')state.gallery.settings.heatmapCluster='both';
     // v1.9.120：用户手动改过雷达填充/标记后，不再执行旧项目的一次性迁移。
     if(key==='radarFill')state.gallery.settings.radarDefaultsV120=true;
     if(key==='colorScheme'){
@@ -3071,7 +3073,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
-    if(['heatmapPalette','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
