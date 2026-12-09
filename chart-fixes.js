@@ -1908,7 +1908,7 @@
     }
     // v1.9.144：热图「美化」——环形聚类热图默认参数。方形热图完全不受影响。
     if(!['square','circular'].includes(s.heatmapBeautyStyle))s.heatmapBeautyStyle='square';
-    s.heatmapCircularInnerRatio=clamp(Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):18,5,50);
+    s.heatmapCircularInnerRatio=clamp(Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):24,5,50);
     s.heatmapCircularStartAngle=Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0;
     if(typeof s.heatmapCircularShowTree!=='boolean')s.heatmapCircularShowTree=true;
     s.heatmapCircularTreeWidth=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):30,8,60);
@@ -1916,9 +1916,17 @@
     s.heatmapCircularRowLabelGap=Number.isFinite(Number(s.heatmapCircularRowLabelGap))?Number(s.heatmapCircularRowLabelGap):8;
     if(typeof s.heatmapCircularShowColLabels!=='boolean')s.heatmapCircularShowColLabels=true;
     s.heatmapCircularColLabelSize=Number.isFinite(Number(s.heatmapCircularColLabelSize))?Number(s.heatmapCircularColLabelSize):8;
-    s.heatmapCircularColLabelAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-22;
-    s.heatmapCircularColLabelSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):70,10,340);
+    s.heatmapCircularColLabelAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-18;
+    s.heatmapCircularColLabelSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
     s.heatmapCircularColLabelGap=Number.isFinite(Number(s.heatmapCircularColLabelGap))?Number(s.heatmapCircularColLabelGap):10;
+    // v1.9.147：旧版环形布局是首尾相连的整圆、标签压在行标签上；升级后一次性
+    // 迁移为“右侧留缺口”的圆弧布局，并加大中心留空让行聚类树更清楚。
+    if(!s.heatmapCircularV147){
+      s.heatmapCircularV147=true;
+      s.heatmapCircularInnerRatio=24;
+      s.heatmapCircularColLabelAngle=-18;
+      s.heatmapCircularColLabelSpan=72;
+    }
     const p=SCI_HEATMAP_PALETTES[s.heatmapPalette]||SCI_HEATMAP_PALETTES.blueWhiteRed;
     if(s.heatmapPalette!=='custom'){
       s.heatmapLowColor=p.low;s.heatmapMidColor=p.mid;s.heatmapHighColor=p.high;s.heatmapDiagonalColor=p.diagonal;
@@ -1955,13 +1963,13 @@
         ])+gallerySection('外圈行标签',[
           gRange('heatmapCircularRowLabelSize','字号',5,18,.5),
           gRange('heatmapCircularRowLabelGap','与圆环的距离',0,40,1)
-        ])+gallerySection('环标签（列）',[
-          gCheck('heatmapCircularShowColLabels','显示每个环的名称'),
+        ])+gallerySection('缺口与环标签（列）',[
+          gCheck('heatmapCircularShowColLabels','在缺口内显示每个环的名称'),
           gRange('heatmapCircularColLabelSize','字号',5,16,.5),
-          gRange('heatmapCircularColLabelAngle','扇面中心角度',-180,180,1),
-          gRange('heatmapCircularColLabelSpan','扇面跨度',10,340,5),
-          gRange('heatmapCircularColLabelGap','与圆环的距离',0,80,1)
-        ])+`<div class="hint">环形布局只改变排布方式：行（Feature）变成角度扇区，列（Sample）变成由内到外的同心环，聚类的先后顺序、色阶和格子样式全部沿用左侧「算法与聚类 / 色阶配色 / 格子与数值」。环标签默认排在右上扇面，可用「扇面中心角度 / 扇面跨度」避开行标签；环宽由列数自动均分。需要先启用行 / 列聚类，环形聚类树才会出现。</div>`;
+          gRange('heatmapCircularColLabelAngle','缺口中心角度',-180,180,1),
+          gRange('heatmapCircularColLabelSpan','缺口大小（开角）',10,200,1),
+          gRange('heatmapCircularColLabelGap','环标签与圆环的距离',0,80,1)
+        ])+`<div class="hint">环形布局是把方形聚类热图弯成圆弧：行（Feature）沿圆周排成扇区，列（Sample）变成由内到外的同心环；右侧留出一个缺口扇面，列聚类树和环标签都放在缺口里，所以不会再首尾连成整圆，也不会和行标签叠在一起。缺口的中心角度与开角可调，开角设得越小越接近整圆。中心留空建议 22–28%，给行聚类树留出空间；列聚类树需要把「算法与聚类 → 聚类对象」设为「行 + 列聚类」。</div>`;
       }
       // v1.9.106：热图属性面板按图层 id 拆成 5 个独立面板
       if(id==='heatmap-algorithm'){
@@ -2345,9 +2353,11 @@
     }
     return `<g data-gobject="heatmap-cells" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
   }
-  /* ===== v1.9.144 环形聚类热图 =====
+  /* ===== v1.9.147 环形聚类热图（弯成圆弧，不闭合成整圆） =====
    * 复用 heatmapModel() 的聚类顺序与颜色：行（Feature）= 角度扇区，
-   * 列（Sample）= 由内到外的同心环。方形热图路径完全不变。
+   * 列（Sample）= 由内到外的同心环。右侧留出一个缺口扇面，用来放列聚类树
+   * 和环标签，这样整张图是把方形热图弯成圆弧，而不是首尾相连的甜甜圈。
+   * 方形热图路径完全不变。
    */
   function circularHeatArc(cx,cy,ri,ro,a0,a1){
     const pt=(r,a)=>`${(cx+r*Math.cos(a*Math.PI/180)).toFixed(2)} ${(cy+r*Math.sin(a*Math.PI/180)).toFixed(2)}`;
@@ -2385,12 +2395,13 @@
     const colLabelSize=Math.max(4.5,Number(s.heatmapCircularColLabelSize)||8);
     const rowLabelGap=Math.max(0,Number(s.heatmapCircularRowLabelGap)||0);
     const colLabelGap=Math.max(0,Number(s.heatmapCircularColLabelGap)||0);
-    const fanAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-22;
-    const fanSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):70,10,340);
+    // 缺口扇面：列聚类树和环标签都放在这个空白扇面里，行扇区只铺满其余角度。
+    const gapCenter=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-18;
+    const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
     const showColLabels=s.heatmapCircularShowColLabels!==false;
     const showTree=s.heatmapCircularShowTree!==false;
     const treeW=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):30,8,60);
-    const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):18)/100,.05,.5);
+    const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):24)/100,.05,.5);
     const showRowTree=!!(showTree&&m.rowTree&&!m.rowTree.leaf);
     const showColTree=!!(showTree&&m.colTree&&!m.colTree.leaf);
     // 半径预留：最长的行列名按当前字号估算，再给列聚类树留出径向空间。
@@ -2400,10 +2411,12 @@
     const cx=W/2,cy=H/2+6;
     const r0=R*innerRatio,rowTreeW=showRowTree?Math.min(treeW,Math.max(0,r0-12)):0;
     const ringW=(R-r0)/nC;
-    const startDeg=-90+(Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0);
-    const sector=360/nR,gapPx=Math.max(0,Number(s.heatmapCellGap)||0);
-    const fanStart=fanAngle-fanSpan/2,fanStep=nC>1?fanSpan/(nC-1):0;
-    const fanAngles=cols.map((_,j)=>nC>1?fanStart+j*fanStep:fanAngle);
+    const arcSpan=360-gapAngle;
+    const startDeg=gapCenter+gapAngle/2+(Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0);
+    const sector=arcSpan/nR,gapPx=Math.max(0,Number(s.heatmapCellGap)||0);
+    // 环标签/列树沿缺口扇面均匀排布（内环 → 外环）。
+    const gapStart=gapCenter-gapAngle/2,gapStep=nC>1?gapAngle/(nC-1):0;
+    const fanAngles=cols.map((_,j)=>nC>1?gapStart+j*gapStep:gapCenter);
     const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&nR<=36&&nC<=10);
     const valueFs=Math.min(Number(s.heatmapValueSize)||10,Math.max(0,ringW*.68));
     let body='';
@@ -2438,7 +2451,7 @@
       const x=cx+rowBase*Math.cos(a*Math.PI/180),y=cy+rowBase*Math.sin(a*Math.PI/180);
       body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${rowLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(rv)}</text>`;
     });
-    // 环标签（列）：默认沿右上扇面放射排布，白色描边保证与其他文字重叠时仍可读。
+    // 环标签（列）：全部放进右侧缺口扇面，与外侧行标签彻底分开；内环 → 外环依次排列。
     if(showColLabels){
       const colBase=R+(showColTree?treeW+4:0)+colLabelGap;
       cols.forEach((cv,j)=>{
