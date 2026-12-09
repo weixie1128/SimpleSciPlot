@@ -10,7 +10,7 @@
   // 仅在导出/画布层面生效的键；pointSize/opacity/pieBorder* 是“一键同步到各系列”的联动控件。
   var EXEMPT = { dpi: 1, format: 1, exportScale: 1, pointSize: 1, opacity: 1, pieBorderWidth: 1, pieBorderColor: 1 };
   // 需要额外打开才进入渲染分支的数值门槛。
-  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' } };
+  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' }, heatmap: { heatmapBeautyStyle: 'circular' } };
 
   function clone(value) {
     try { return structuredClone(value); } catch (e) { return JSON.parse(JSON.stringify(value)); }
@@ -43,7 +43,11 @@
       var baseSettings = sandbox.settings;
       var read = new Set();
       // 雷达图要分别跑“经典”和“环状”两遍，取并集，避免样式切换造成的误报。
-      var passes = type === 'radar' ? [null, PROBE.radar] : (PROBE[type] ? [null, PROBE[type]] : [null]);
+      // 热图跑“方形聚类 / 方形相关 / 环形”三遍：相关模式的星号说明和环形美化项
+      // 分别只在对应分支里读取，取并集才不会误报。
+      var passes = type === 'radar' ? [null, PROBE.radar]
+        : type === 'heatmap' ? [{ heatmapBeautyStyle: 'square', heatmapMode: 'clustered' }, { heatmapBeautyStyle: 'square', heatmapMode: 'correlation' }, PROBE.heatmap]
+        : (PROBE[type] ? [null, PROBE[type]] : [null]);
       passes.forEach(function (extra) {
         var settings = Object.assign({}, baseSettings, extra || {});
         // 打开所有布尔开关，让“仅勾选后才读取”的样式项也进入渲染路径。

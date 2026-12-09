@@ -1906,6 +1906,19 @@
       s.legendY=54;
       s.heatmapV0108DefaultsApplied=true;
     }
+    // v1.9.144：热图「美化」——环形聚类热图默认参数。方形热图完全不受影响。
+    if(!['square','circular'].includes(s.heatmapBeautyStyle))s.heatmapBeautyStyle='square';
+    s.heatmapCircularInnerRatio=clamp(Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):18,5,50);
+    s.heatmapCircularStartAngle=Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0;
+    if(typeof s.heatmapCircularShowTree!=='boolean')s.heatmapCircularShowTree=true;
+    s.heatmapCircularTreeWidth=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):30,8,60);
+    s.heatmapCircularRowLabelSize=Number.isFinite(Number(s.heatmapCircularRowLabelSize))?Number(s.heatmapCircularRowLabelSize):9;
+    s.heatmapCircularRowLabelGap=Number.isFinite(Number(s.heatmapCircularRowLabelGap))?Number(s.heatmapCircularRowLabelGap):8;
+    if(typeof s.heatmapCircularShowColLabels!=='boolean')s.heatmapCircularShowColLabels=true;
+    s.heatmapCircularColLabelSize=Number.isFinite(Number(s.heatmapCircularColLabelSize))?Number(s.heatmapCircularColLabelSize):8;
+    s.heatmapCircularColLabelAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-22;
+    s.heatmapCircularColLabelSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):70,10,340);
+    s.heatmapCircularColLabelGap=Number.isFinite(Number(s.heatmapCircularColLabelGap))?Number(s.heatmapCircularColLabelGap):10;
     const p=SCI_HEATMAP_PALETTES[s.heatmapPalette]||SCI_HEATMAP_PALETTES.blueWhiteRed;
     if(s.heatmapPalette!=='custom'){
       s.heatmapLowColor=p.low;s.heatmapMidColor=p.mid;s.heatmapHighColor=p.high;s.heatmapDiagonalColor=p.diagonal;
@@ -1930,6 +1943,26 @@
   gallerySpecificPropertyHtml=function patchedHeatmapPropertyHtml(type,id){
     if(type==='heatmap'){
       const s=ensureHeatmapSciSettings();
+      // v1.9.144：美化板块——方形 / 环形布局切换（方形渲染完全不变）
+      if(id==='heatmap-beauty'){
+        return gallerySection('美化样式',[
+          gSelect('heatmapBeautyStyle','热图样式',[['square','方形（默认）'],['circular','环形（行 = 角度扇区，列 = 同心圆环）']])
+        ])+gallerySection('环形布局',[
+          gRange('heatmapCircularInnerRatio','中心留空（%）',5,50,1),
+          gRange('heatmapCircularStartAngle','起始旋转角度',0,360,5),
+          gCheck('heatmapCircularShowTree','显示环形聚类树'),
+          gRange('heatmapCircularTreeWidth','聚类树宽度',8,60,1)
+        ])+gallerySection('外圈行标签',[
+          gRange('heatmapCircularRowLabelSize','字号',5,18,.5),
+          gRange('heatmapCircularRowLabelGap','与圆环的距离',0,40,1)
+        ])+gallerySection('环标签（列）',[
+          gCheck('heatmapCircularShowColLabels','显示每个环的名称'),
+          gRange('heatmapCircularColLabelSize','字号',5,16,.5),
+          gRange('heatmapCircularColLabelAngle','扇面中心角度',-180,180,1),
+          gRange('heatmapCircularColLabelSpan','扇面跨度',10,340,5),
+          gRange('heatmapCircularColLabelGap','与圆环的距离',0,80,1)
+        ])+`<div class="hint">环形布局只改变排布方式：行（Feature）变成角度扇区，列（Sample）变成由内到外的同心环，聚类的先后顺序、色阶和格子样式全部沿用左侧「算法与聚类 / 色阶配色 / 格子与数值」。环标签默认排在右上扇面，可用「扇面中心角度 / 扇面跨度」避开行标签；环宽由列数自动均分。需要先启用行 / 列聚类，环形聚类树才会出现。</div>`;
+      }
       // v1.9.106：热图属性面板按图层 id 拆成 5 个独立面板
       if(id==='heatmap-algorithm'){
         const statControls=s.heatmapMode==='correlation'
@@ -2035,9 +2068,10 @@
   galleryMethodNoteText=function patchedHeatmapMethodNoteText(){
     const s=ensureHeatmapSciSettings();
     if(state.gallery.type==='heatmap'){
-      if(s.heatmapMode==='clustered')return `聚类热图：${s.heatmapStandardize==='rowZ'?'Row Z-score':s.heatmapStandardize==='columnZ'?'Column Z-score':s.heatmapStandardize==='rowMinMax'?'Row 0–1':'原始值'}；${s.heatmapLinkage==='ward'?'Euclidean / Ward':`${s.heatmapDistance} / ${s.heatmapLinkage}`}；${s.heatmapCluster==='rows'?'Feature 聚类，Sample 保持输入顺序':s.heatmapCluster==='both'?'Feature + Sample 聚类':s.heatmapCluster==='cols'?'Sample 聚类':'不聚类'}`;
+      const ring=s.heatmapBeautyStyle==='circular'?'；环形布局：行 = 扇区、列 = 同心环':'';
+      if(s.heatmapMode==='clustered')return `聚类热图：${s.heatmapStandardize==='rowZ'?'Row Z-score':s.heatmapStandardize==='columnZ'?'Column Z-score':s.heatmapStandardize==='rowMinMax'?'Row 0–1':'原始值'}；${s.heatmapLinkage==='ward'?'Euclidean / Ward':`${s.heatmapDistance} / ${s.heatmapLinkage}`}；${s.heatmapCluster==='rows'?'Feature 聚类，Sample 保持输入顺序':s.heatmapCluster==='both'?'Feature + Sample 聚类':s.heatmapCluster==='cols'?'Sample 聚类':'不聚类'}${ring}`;
       const g=s.heatmapCorrelationGroup&&s.heatmapCorrelationGroup!=='__all__'?`；样本组 ${s.heatmapCorrelationGroup}`:'；全部样本';
-      return `相关矩阵：${correlationMethodLabel(s.correlationMethod)}${g}；${s.heatmapCluster==='none'?'原始顺序':`${s.heatmapLinkage} linkage 聚类`}`;
+      return `相关矩阵：${correlationMethodLabel(s.correlationMethod)}${g}；${s.heatmapCluster==='none'?'原始顺序':`${s.heatmapLinkage} linkage 聚类`}${ring}`;
     }
     return previousMethodNoteText();
   };
@@ -2311,8 +2345,113 @@
     }
     return `<g data-gobject="heatmap-cells" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
   }
+  /* ===== v1.9.144 环形聚类热图 =====
+   * 复用 heatmapModel() 的聚类顺序与颜色：行（Feature）= 角度扇区，
+   * 列（Sample）= 由内到外的同心环。方形热图路径完全不变。
+   */
+  function circularHeatArc(cx,cy,ri,ro,a0,a1){
+    const pt=(r,a)=>`${(cx+r*Math.cos(a*Math.PI/180)).toFixed(2)} ${(cy+r*Math.sin(a*Math.PI/180)).toFixed(2)}`;
+    const large=(a1-a0)>180?1:0;
+    return `M ${pt(ro,a0)} A ${ro.toFixed(2)} ${ro.toFixed(2)} 0 ${large} 1 ${pt(ro,a1)} L ${pt(ri,a1)} A ${ri.toFixed(2)} ${ri.toFixed(2)} 0 ${large} 0 ${pt(ri,a0)} Z`;
+  }
+  // 径向文字：文字沿半径排布，落在左半圈时翻转 180°，保证始终正向可读。
+  function circularLabelPose(aDeg){
+    let a=aDeg%360;if(a>180)a-=360;if(a<=-180)a+=360;
+    if(a>-90&&a<90)return{rot:a,anchor:'start'};
+    return{rot:a+(a<0?180:-180),anchor:'end'};
+  }
+  function circularDendrogramSvg(cx,cy,tree,order,angles,base,direction,extent,color,width){
+    if(!tree||!order||!order.length)return'';
+    const index=new Map(order.map((x,i)=>[x,i]));
+    const maxH=(function mh(n){return !n||n.leaf?0:Math.max(Number(n.height)||0,mh(n.left),mh(n.right))})(tree)||1;
+    const pt=(r,a)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+    let out=`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke">`;
+    (function walk(node){
+      if(!node)return{a:0,r:base};
+      if(node.leaf){const i=index.get(node.label);return{a:Number.isFinite(angles[i])?angles[i]:0,r:base}}
+      const L=walk(node.left),R=walk(node.right),d=clamp((Number(node.height)||0)/maxH,0,1),r=base+direction*d*extent;
+      let aL=L.a,aR=R.a,aLr=L.r,aRr=R.r;
+      if(aR<aL){const ta=aL;aL=aR;aR=ta;const tr=aLr;aLr=aRr;aRr=tr}
+      const p1=pt(aLr,aL),p2=pt(r,aL),p3=pt(r,aR),p4=pt(aRr,aR),large=(aR-aL)>180?1:0,rr=Math.abs(r).toFixed(2);
+      out+=`<path d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} L ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} A ${rr} ${rr} 0 ${large} 1 ${p3[0].toFixed(2)} ${p3[1].toFixed(2)} L ${p4[0].toFixed(2)} ${p4[1].toFixed(2)}"/>`;
+      return{a:(aL+aR)/2,r};
+    })(tree);
+    return out+'</g>';
+  }
+  function circularHeatmapSvg(W,H,s,m){
+    const rows=m.rowLabels||[],cols=m.colLabels||[],nR=rows.length,nC=cols.length;
+    if(!nR||!nC)return'';
+    const rowLabelSize=Math.max(4.5,Number(s.heatmapCircularRowLabelSize)||9);
+    const colLabelSize=Math.max(4.5,Number(s.heatmapCircularColLabelSize)||8);
+    const rowLabelGap=Math.max(0,Number(s.heatmapCircularRowLabelGap)||0);
+    const colLabelGap=Math.max(0,Number(s.heatmapCircularColLabelGap)||0);
+    const fanAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-22;
+    const fanSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):70,10,340);
+    const showColLabels=s.heatmapCircularShowColLabels!==false;
+    const showTree=s.heatmapCircularShowTree!==false;
+    const treeW=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):30,8,60);
+    const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):18)/100,.05,.5);
+    const showRowTree=!!(showTree&&m.rowTree&&!m.rowTree.leaf);
+    const showColTree=!!(showTree&&m.colTree&&!m.colTree.leaf);
+    // 半径预留：最长的行列名按当前字号估算，再给列聚类树留出径向空间。
+    const maxLen=Math.max(3,...rows.map(v=>String(v).length),...(showColLabels?cols.map(v=>String(v).length):[0]));
+    const labelReserve=clamp(maxLen*Math.max(rowLabelSize,colLabelSize)*.58+14,16,200)+(showColTree?treeW:0);
+    const R=Math.max(52,Math.min(W/2-labelReserve-14,H/2-labelReserve-14));
+    const cx=W/2,cy=H/2+6;
+    const r0=R*innerRatio,rowTreeW=showRowTree?Math.min(treeW,Math.max(0,r0-12)):0;
+    const ringW=(R-r0)/nC;
+    const startDeg=-90+(Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0);
+    const sector=360/nR,gapPx=Math.max(0,Number(s.heatmapCellGap)||0);
+    const fanStart=fanAngle-fanSpan/2,fanStep=nC>1?fanSpan/(nC-1):0;
+    const fanAngles=cols.map((_,j)=>nC>1?fanStart+j*fanStep:fanAngle);
+    const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&nR<=36&&nC<=10);
+    const valueFs=Math.min(Number(s.heatmapValueSize)||10,Math.max(0,ringW*.68));
+    let body='';
+    for(let i=0;i<nR;i++){
+      const a0=startDeg+i*sector,mid=a0+sector/2;
+      for(let j=0;j<nC;j++){
+        const ri=Math.max(0,r0+j*ringW+gapPx/2),ro=r0+(j+1)*ringW-gapPx/2;
+        if(ro-ri<.35)continue;
+        const halfDeg=gapPx?gapPx/(((ri+ro)/2||1)*Math.PI/180)/2:0,trim=Math.min(sector*.4,halfDeg);
+        const v=m.matrix[i]?.[j],color=heatColorScaled(v,m.min,m.center,m.max);
+        body+=`<path d="${circularHeatArc(cx,cy,ri,ro,a0+trim,a0+sector-trim)}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}" shape-rendering="geometricPrecision"/>`;
+        if(showValue&&valueFs>=4.5&&Number.isFinite(v)){
+          const rm=(ri+ro)/2,px=cx+rm*Math.cos(mid*Math.PI/180),py=cy+rm*Math.sin(mid*Math.PI/180),pose=circularLabelPose(mid);
+          const rgb=hexRgb(color),lum=.299*rgb[0]+.587*rgb[1]+.114*rgb[2];
+          const fill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:(lum<145?'white':'#222');
+          body+=`<text x="${px.toFixed(2)}" y="${py.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)})" text-anchor="middle" dominant-baseline="middle" font-size="${valueFs.toFixed(2)}" font-weight="${s.heatmapValueWeight}" fill="${fill}">${formatNumber(v,2)}</text>`;
+        }
+      }
+    }
+    // 环形聚类树：行树在中心留空内向外缘生长，列树在外圈沿扇面生长。
+    if(showRowTree&&rowTreeW>2){
+      const angles=rows.map((_,i)=>startDeg+(i+.5)*sector);
+      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularDendrogramSvg(cx,cy,m.rowTree,rows,angles,r0-1,-1,rowTreeW,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+    }
+    if(showColTree){
+      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularDendrogramSvg(cx,cy,m.colTree,cols,fanAngles,R+2,1,treeW,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+    }
+    // 外圈行标签（径向排布）
+    const rowBase=R+rowLabelGap;
+    rows.forEach((rv,i)=>{
+      const a=startDeg+(i+.5)*sector,pose=circularLabelPose(a);
+      const x=cx+rowBase*Math.cos(a*Math.PI/180),y=cy+rowBase*Math.sin(a*Math.PI/180);
+      body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${rowLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(rv)}</text>`;
+    });
+    // 环标签（列）：默认沿右上扇面放射排布，白色描边保证与其他文字重叠时仍可读。
+    if(showColLabels){
+      const colBase=R+(showColTree?treeW+4:0)+colLabelGap;
+      cols.forEach((cv,j)=>{
+        const a=fanAngles[j],pose=circularLabelPose(a);
+        const x=cx+colBase*Math.cos(a*Math.PI/180),y=cy+colBase*Math.sin(a*Math.PI/180);
+        body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${colLabelSize}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" stroke="${s.background||'#ffffff'}" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">${esc(cv)}</text>`;
+      });
+    }
+    return `<g data-gobject="heatmap-cells" data-circular-heatmap="1" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
+  }
   galleryHeatmap=function patchedPublicationHeatmap(W,H){
     const s=ensureHeatmapSciSettings(),m=heatmapModel();if(!m.rowLabels.length||!m.colLabels.length)return'';
+    if(s.heatmapBeautyStyle==='circular')return circularHeatmapSvg(W,H,s,m);
     return m.correlation?correlationHeatmapSvg(W,H,s,m):clusteredHeatmapSvg(W,H,s,m);
   };
 
@@ -2516,6 +2655,8 @@
     const colSize = Math.max(6, Number(s.heatmapXLabelSize) || 11);
 
     root.querySelectorAll('text').forEach(text => {
+      // v1.9.144：环形热图的行/环标签由美化面板独立控制字号，这里不再强制改写。
+      if (text.closest && text.closest('[data-circular-heatmap]')) return;
       const value = String(text.textContent || '').trim();
       if (!value) return;
       const rotated = /rotate\s*\(/i.test(text.getAttribute('transform') || '');
