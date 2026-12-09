@@ -6319,10 +6319,21 @@ function galleryRadar(W,H){
   inds.forEach((ind,i)=>{
     const a=-Math.PI/2+i*2*Math.PI/n,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);
     const ringLabelInside=ringStyle&&s.radarRingLabelPos==='inside',cl=Math.cos(a),ringLabelR=ringLabelInside?clamp(labelOffset*ringW/70,2,Math.max(2,ringW-6)):(ringW+labelOffset),lr=R+(ringStyle?ringLabelR:labelOffset),lx=cx+lr*Math.cos(a),ly=cy+lr*Math.sin(a);
-    const anchor=ringLabelInside?'middle':(cl>0.28?'start':cl<-0.28?'end':'middle');
-    let deg=a*180/Math.PI+90;if(deg>90&&deg<270)deg-=180;
-    const rot=ringLabelInside?` transform="rotate(${deg.toFixed(1)} ${lx} ${ly})"`:'';
-    out+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${spokeColor}" stroke-width="${s.radarSpokeWidth||s.radarGridWidth||0.6}"${(Number(s.radarSpokeWidth||s.radarGridWidth)||0.6)<1?' class="radar-hairline"':''}/><text x="${lx}" y="${ly+4}" text-anchor="${anchor}"${rot} font-size="${s.radarLabelSize}" font-weight="${s.radarLabelWeight||400}" fill="${s.radarLabelColor||'#000000'}">${esc(ind)}</text>`;
+    const fs=Number(s.radarLabelSize)||12;let labelMarkup;
+    if(ringLabelInside){
+      // 文字沿色带弧线排布：用 textPath 让每个标签跟随所在扇区的弧度。
+      const arcR=lr+fs*.35,raw=a*180/Math.PI+90,flip=raw>90&&raw<270;
+      const textW=[...ind].reduce((w,ch)=>w+(/[\u4e00-\u9fff]/.test(ch)?1:.58),0)*fs;
+      const span=Math.min((2*Math.PI/n)*.86,Math.max(textW*1.18/arcR,.06));
+      const a0=flip?a+span:a-span,a1=flip?a-span:a+span,sweep=flip?0:1;
+      const x0=cx+arcR*Math.cos(a0),y0=cy+arcR*Math.sin(a0),x1=cx+arcR*Math.cos(a1),y1=cy+arcR*Math.sin(a1);
+      const arcId='radarArcLabel_'+i+'_'+Math.random().toString(36).slice(2,7),pathLen=2*span*arcR,tl=textW>pathLen*.92?` textLength="${(pathLen*.92).toFixed(1)}" lengthAdjust="spacingAndGlyphs"`:'';
+      labelMarkup=`<defs><path id="${arcId}" d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${arcR.toFixed(2)} ${arcR.toFixed(2)} 0 0 ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}"/></defs><text font-size="${fs}" font-weight="${s.radarLabelWeight||400}" fill="${s.radarLabelColor||'#000000'}"><textPath href="#${arcId}" startOffset="50%" text-anchor="middle"${tl}>${esc(ind)}</textPath></text>`;
+    }else{
+      const anchor=cl>0.28?'start':cl<-0.28?'end':'middle';
+      labelMarkup=`<text x="${lx}" y="${ly+4}" text-anchor="${anchor}" font-size="${fs}" font-weight="${s.radarLabelWeight||400}" fill="${s.radarLabelColor||'#000000'}">${esc(ind)}</text>`;
+    }
+    out+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${spokeColor}" stroke-width="${s.radarSpokeWidth||s.radarGridWidth||0.6}"${(Number(s.radarSpokeWidth||s.radarGridWidth)||0.6)<1?' class="radar-hairline"':''}/>`+labelMarkup;
   });out+='</g>';
   groups.forEach((g,gi)=>{const st=getGallerySeriesStyle(gi),pts=inds.map((ind,i)=>{const row=rows.find(r=>r.Group===g&&r.Indicator===ind),v=row?row.Value:rawMin;let z;if(s.normalize){const mn=perInd[ind].min,mx=perInd[ind].max;z=(v-mn)/(mx-mn||1)}else z=(v-rawMin)/(rawMax-rawMin||1);z=clamp(z,0,1);const a=-Math.PI/2+i*2*Math.PI/n;return[cx+R*z*Math.cos(a),cy+R*z*Math.sin(a)]});const fillOpacity=ringStyle?.08:Math.min(.35,Math.max(.08,(Number(st.opacity)||.65)*.3)),fillOn=s.radarFill!==false,lineW=ringStyle?Math.max(2,Number(st.lineWidth)||0):st.lineWidth,mkShape=ringStyle&&s.radarCircleMarkers!==false?'circle':st.markerShape;let body=`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${fillOn?st.color:'none'}"${fillOn?` fill-opacity="${fillOpacity.toFixed(2)}"`:''} stroke="${st.color}" stroke-width="${lineW}"/>`;if(s.radarShowMarkers)pts.forEach(q=>body+=markerShapeSvg(mkShape,q[0],q[1],s.radarPointSize||st.pointSize,`fill="${st.markerFill==='series'?st.color:'white'}" stroke="${st.color}" stroke-width="1.2"`));out+=`<g data-gobject="series" data-gseries="${gi}" class="chart-object">${body}</g>`});out+=galleryLegend(groups);return out;
 }
