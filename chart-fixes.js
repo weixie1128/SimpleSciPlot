@@ -83,6 +83,36 @@
     if (!Number.isFinite(Number(s.kdeFacetGap))) s.kdeFacetGap = 22;
     if (!Number.isFinite(Number(s.kdeRidgeOverlap))) s.kdeRidgeOverlap = 0.55;
     if (!Number.isFinite(Number(s.kdeRidgeHeight))) s.kdeRidgeHeight = 0.78;
+    // v1.9.168 桑基图：老项目没有这些键时补齐，避免属性面板显示 undefined。
+    if (!Number.isFinite(Number(s.sankeyNodeWidth))) s.sankeyNodeWidth = 16;
+    if (!Number.isFinite(Number(s.sankeyNodePadding))) s.sankeyNodePadding = 16;
+    if (!Number.isFinite(Number(s.sankeyCurvature))) s.sankeyCurvature = 0.5;
+    if (!Number.isFinite(Number(s.sankeyLinkOpacity))) s.sankeyLinkOpacity = 0.45;
+    if (!['gradient', 'source', 'target', 'single'].includes(s.sankeyLinkColorMode)) s.sankeyLinkColorMode = 'gradient';
+    if (typeof s.sankeyLinkColor !== 'string' || !s.sankeyLinkColor) s.sankeyLinkColor = '#8fa3ad';
+    if (!['layer', 'single'].includes(s.sankeyNodeFillMode)) s.sankeyNodeFillMode = 'layer';
+    if (typeof s.sankeyNodeColor !== 'string' || !s.sankeyNodeColor) s.sankeyNodeColor = '#4f9c86';
+    if (!Number.isFinite(Number(s.sankeyNodeBorderWidth))) s.sankeyNodeBorderWidth = 0;
+    if (typeof s.sankeyNodeBorderColor !== 'string' || !s.sankeyNodeBorderColor) s.sankeyNodeBorderColor = '#ffffff';
+    if (typeof s.sankeyShowNodeName !== 'boolean') s.sankeyShowNodeName = true;
+    if (typeof s.sankeyShowNodeValue !== 'boolean') s.sankeyShowNodeValue = false;
+    if (!['value', 'percent', 'both'].includes(s.sankeyNodeValueMode)) s.sankeyNodeValueMode = 'value';
+    if (!Number.isFinite(Number(s.sankeyNodeNameSize))) s.sankeyNodeNameSize = 12;
+    if (!Number.isFinite(Number(s.sankeyNodeNameWeight))) s.sankeyNodeNameWeight = 600;
+    if (typeof s.sankeyNodeNameColor !== 'string' || !s.sankeyNodeNameColor) s.sankeyNodeNameColor = '#20262b';
+    if (!Number.isFinite(Number(s.sankeyNodeValueSize))) s.sankeyNodeValueSize = 10;
+    if (!Number.isFinite(Number(s.sankeyNodeValueWeight))) s.sankeyNodeValueWeight = 400;
+    if (typeof s.sankeyNodeValueColor !== 'string' || !s.sankeyNodeValueColor) s.sankeyNodeValueColor = '#5f6d75';
+    if (typeof s.sankeyShowLinkValue !== 'boolean') s.sankeyShowLinkValue = false;
+    if (!Number.isFinite(Number(s.sankeyLinkValueSize))) s.sankeyLinkValueSize = 10;
+    if (!Number.isFinite(Number(s.sankeyLinkValueWeight))) s.sankeyLinkValueWeight = 400;
+    if (typeof s.sankeyLinkValueColor !== 'string' || !s.sankeyLinkValueColor) s.sankeyLinkValueColor = '#5f6d75';
+    if (!Number.isFinite(Number(s.sankeyLinkValueDecimals))) s.sankeyLinkValueDecimals = 1;
+    if (typeof s.sankeyShowLayerTitles !== 'boolean') s.sankeyShowLayerTitles = true;
+    if (typeof s.sankeyLayerTitles !== 'string') s.sankeyLayerTitles = '';
+    if (!Number.isFinite(Number(s.sankeyLayerTitleSize))) s.sankeyLayerTitleSize = 13;
+    if (!Number.isFinite(Number(s.sankeyLayerTitleWeight))) s.sankeyLayerTitleWeight = 600;
+    if (typeof s.sankeyLayerTitleColor !== 'string' || !s.sankeyLayerTitleColor) s.sankeyLayerTitleColor = '#20262b';
     // v0.10.0 exposed a visual rectangle-width scale. It is intentionally ignored now:
     // histogram bar width must equal the numerical bin interval.
     return s;

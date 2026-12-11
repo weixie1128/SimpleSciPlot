@@ -6,11 +6,11 @@
   if (window.__sspSelfCheckInstalled) return;
   window.__sspSelfCheckInstalled = true;
 
-  var TYPES = ['hist', 'kde', 'box', 'violin', 'scatter', 'stacked', 'pie', 'heatmap', 'radar', 'volcano'];
+  var TYPES = ['hist', 'kde', 'box', 'violin', 'scatter', 'stacked', 'pie', 'heatmap', 'radar', 'volcano', 'sankey'];
   // 仅在导出/画布层面生效的键；pointSize/opacity/pieBorder* 是“一键同步到各系列”的联动控件。
   var EXEMPT = { dpi: 1, format: 1, exportScale: 1, pointSize: 1, opacity: 1, pieBorderWidth: 1, pieBorderColor: 1 };
   // 需要额外打开才进入渲染分支的数值门槛。
-  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' }, heatmap: { heatmapBeautyStyle: 'circular' } };
+  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' }, heatmap: { heatmapBeautyStyle: 'circular' }, sankey: { sankeyLinkColorMode: 'single', sankeyNodeFillMode: 'single' } };
 
   function clone(value) {
     try { return structuredClone(value); } catch (e) { return JSON.parse(JSON.stringify(value)); }

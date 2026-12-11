@@ -416,6 +416,13 @@ const defaultGallerySettings = {
   stackParallelMode:'merge',stackErrorMode:'sd',stackManualErrors:{},
   radarLabelColor:'#000000',radarLabelWeight:400,radarTickLabelColor:'#20262b',radarTickLabelWeight:400,
   heatmapValueWeight:400,heatmapValueColorMode:'auto',heatmapValueColor:'#222222',heatmapStarWeight:'auto',heatmapStarColorMode:'auto',heatmapStarColor:'#333333',heatmapStarNoteColor:'#666666',heatmapStarNoteWeight:400,heatmapColorBarTextColor:'#000000',heatmapColorBarTextWeight:400,heatmapGroupLabelSize:10,heatmapGroupLabelWeight:600,heatmapGroupLabelColorMode:'series',heatmapGroupLabelColor:'#333333',
+  // v1.9.168 桑基图：节点宽度/间距、连线配色与透明度、标签与层标题
+  sankeyNodeWidth:16,sankeyNodePadding:16,sankeyCurvature:.5,sankeyLinkOpacity:.45,sankeyLinkColorMode:'gradient',sankeyLinkColor:'#8fa3ad',
+  sankeyNodeFillMode:'layer',sankeyNodeColor:'#4f9c86',sankeyNodeBorderWidth:0,sankeyNodeBorderColor:'#ffffff',
+  sankeyShowNodeName:true,sankeyShowNodeValue:false,sankeyNodeValueMode:'value',sankeyNodeNameSize:12,sankeyNodeNameWeight:600,sankeyNodeNameColor:'#20262b',
+  sankeyNodeValueSize:10,sankeyNodeValueWeight:400,sankeyNodeValueColor:'#5f6d75',
+  sankeyShowLinkValue:false,sankeyLinkValueSize:10,sankeyLinkValueWeight:400,sankeyLinkValueColor:'#5f6d75',sankeyLinkValueDecimals:1,
+  sankeyShowLayerTitles:true,sankeyLayerTitles:'',sankeyLayerTitleSize:13,sankeyLayerTitleWeight:600,sankeyLayerTitleColor:'#20262b',
   colorScheme:'foodchem'
 };
 
@@ -607,14 +614,14 @@ function setWorkflowChart(type,{keepData=false}={}){
 function workflowChartLabel(type){
   // v1.5.3：thermal / spectrum 已在 PLAN_CHART_META 注册，但此处缺少中文名，
   // 导致图形选择页卡片标题回退成原始 id（显示为英文 thermal / spectrum）。
-  const map={bar:'分组柱状图',line:'带误差棒折线图',curve:'平滑曲线图',waterfall:'光谱瀑布图（3D堆叠）',bar3d:'3D 柱状图（纵深）',hist:'直方图',kde:'核密度图 KDE',box:'箱线图',violin:'小提琴图',scatter:'回归散点图',stacked:'堆叠条形图',pie:'饼图 / 圆环图',heatmap:'相关性热力图',radar:'雷达图',spectrum:'光谱图',thermal:'热分析图（DSC/TGA）'};
+  const map={bar:'分组柱状图',line:'带误差棒折线图',curve:'平滑曲线图',waterfall:'光谱瀑布图（3D堆叠）',bar3d:'3D 柱状图（纵深）',hist:'直方图',kde:'核密度图 KDE',box:'箱线图',violin:'小提琴图',scatter:'回归散点图',stacked:'堆叠条形图',pie:'饼图 / 圆环图',heatmap:'相关性热力图',radar:'雷达图',volcano:'火山图',sankey:'桑基图',spectrum:'光谱图',thermal:'热分析图（DSC/TGA）'};
   return map[type]||type;
 }
 function workflowChartEnglishLabel(type){
-  const map={bar:'Grouped bar chart',line:'Line chart with error bars',curve:'Smooth curve chart',waterfall:'Spectra waterfall (3D stacked)',bar3d:'3D bar chart (depth)',hist:'Histogram',kde:'Kernel density plot',box:'Boxplot',violin:'Violin plot',scatter:'Scatter plot',stacked:'Stacked bar chart',pie:'Pie or donut chart',heatmap:'Correlation heatmap',radar:'Radar chart'};
+  const map={bar:'Grouped bar chart',line:'Line chart with error bars',curve:'Smooth curve chart',waterfall:'Spectra waterfall (3D stacked)',bar3d:'3D bar chart (depth)',hist:'Histogram',kde:'Kernel density plot',box:'Boxplot',violin:'Violin plot',scatter:'Scatter plot',stacked:'Stacked bar chart',pie:'Pie or donut chart',heatmap:'Correlation heatmap',radar:'Radar chart',volcano:'Volcano plot',sankey:'Sankey diagram'};
   return map[type]||String(type||'Chart');
 }
-function gallerySchemaEnglishName(key){return({univariate:'Univariate data',xy:'XY data',composition:'Composition data',matrix:'Multivariable matrix',radar:'Radar wide table'}[key]||'Chart data')}
+function gallerySchemaEnglishName(key){return({univariate:'Univariate data',xy:'XY data',composition:'Composition data',matrix:'Multivariable matrix',radar:'Radar wide table',volcano:'Differential analysis data',sankey:'Flow data'}[key]||'Chart data')}
 function currentWorkflowSchema(){return state.workflow.mode==='experiment'?{name:'中文矩阵表（行=变量1，列=平行）',description:'第一列填变量1（组别/时间/浓度），列名带编号即独立平行（平行1、处理A-1）；同名列重复出现自动合并为重复测定。'}:GALLERY_SCHEMAS[(GALLERY_CHARTS.find(x=>x.id===state.workflow.chartType)||{}).schema]}
 
 const state = {
@@ -854,7 +861,8 @@ const PLAN_CHART_META={
   stacked:{group:'组成与综合评价',icon:'▤',purpose:'比较不同类别内部的组分构成',analysis:'类别总量、组分值与百分比',advice:'组分构成优先使用堆叠或百分比堆叠柱状图',schema:'组成数据长表'},
   pie:{group:'组成与综合评价',icon:'◔',purpose:'展示少量类别在总体中的构成占比',analysis:'总量与各组分百分比',advice:'学术论文谨慎使用；精确比较优先选条形图',schema:'组成数据长表'},
   radar:{group:'组成与综合评价',icon:'✦',purpose:'同步比较多个感官或理化指标的综合表现',analysis:'组别、指标数、组均值和可选 0–1 归一化',advice:'不同量纲指标必须先标准化再比较形状',schema:'雷达图长表'},
-  volcano:{group:'差异分析',icon:'✧',purpose:'用变化幅度与显著性快速筛选组间差异特征',analysis:'显著上调 / 下调 / 不显著计数与阈值判定',advice:'适合转录组、蛋白组、代谢组的差异分析结果；直接导入 logFC 与 P/FDR 表即可',schema:'差异分析长表'}
+  volcano:{group:'差异分析',icon:'✧',purpose:'用变化幅度与显著性快速筛选组间差异特征',analysis:'显著上调 / 下调 / 不显著计数与阈值判定',advice:'适合转录组、蛋白组、代谢组的差异分析结果；直接导入 logFC 与 P/FDR 表即可',schema:'差异分析长表'},
+  sankey:{group:'组成与综合评价',icon:'⇉',purpose:'展示物质、能量或数量的多级流向、分流与损耗',analysis:'节点数、流向数、层级数、总流量与各流向占比',advice:'适合原料→加工→成品的过程分析；每行一条流向，Layer 可留空自动分层',schema:'流向长表'}
 };
 // v1.5.0-preview：选图卡片与已选面板改用真实图形 mini 缩略图（替代 ▥ 字符图标），
 // 既提升信息密度与专业观感，又让用户在点选前就能预判图形长相。全部用 currentColor，由 CSS 控制色调。
@@ -873,12 +881,13 @@ heatmap:`<svg viewBox="0 0 40 32" aria-hidden="true"><g fill="currentColor" fill
 stacked:`<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 28.5h36" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4" fill="none"/><g fill="currentColor"><rect x="5" y="7.5" width="12" height="6.5" rx="1.4"/><rect x="5" y="14" width="12" height="7" rx="1.4" opacity=".7"/><rect x="5" y="21" width="12" height="7.5" rx="1.4" opacity=".45"/><rect x="23" y="11.5" width="12" height="5.5" rx="1.4"/><rect x="23" y="17" width="12" height="6" rx="1.4" opacity=".7"/><rect x="23" y="23" width="12" height="5.5" rx="1.4" opacity=".45"/></g></svg>`,
 pie:`<svg viewBox="0 0 40 32" aria-hidden="true"><circle cx="20" cy="16" r="11" fill="currentColor" fill-opacity=".16"/><path d="M20 16V5a11 11 0 0 1 8.6 17.9z" fill="currentColor"/><circle cx="20" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-opacity=".45"/></svg>`,
 radar:`<svg viewBox="0 0 40 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-opacity=".32"><path d="M20 5L31.4 13.3L27.1 26.7L12.9 26.7L8.6 13.3z"/><path d="M20 11L25.7 14.1L23.5 20.4L16.5 20.4L14.3 14.1z"/><path d="M20 16v-11M20 16l11.4-2.7M20 16l7.1 10.7M20 16l-7.1 10.7M20 16l-11.4-2.7"/></g><path d="M20 8L28.5 14.6L23.8 22.6L15.2 23.6L11.5 14.8z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
-volcano:`<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 3.5v25" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 2"/><path d="M2.5 24.5h35" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 2"/><g fill="currentColor"><circle cx="7" cy="10" r="1.7"/><circle cx="11" cy="17" r="1.7"/><circle cx="31.5" cy="6.5" r="1.7"/><circle cx="27.5" cy="13" r="1.7"/><circle cx="35" cy="15" r="1.7"/></g><g fill="currentColor" fill-opacity=".3"><circle cx="17" cy="25" r="1.5"/><circle cx="20" cy="27" r="1.5"/><circle cx="23.5" cy="22.5" r="1.5"/><circle cx="24" cy="26" r="1.5"/></g></svg>`
+volcano:`<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 3.5v25" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 2"/><path d="M2.5 24.5h35" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 2"/><g fill="currentColor"><circle cx="7" cy="10" r="1.7"/><circle cx="11" cy="17" r="1.7"/><circle cx="31.5" cy="6.5" r="1.7"/><circle cx="27.5" cy="13" r="1.7"/><circle cx="35" cy="15" r="1.7"/></g><g fill="currentColor" fill-opacity=".3"><circle cx="17" cy="25" r="1.5"/><circle cx="20" cy="27" r="1.5"/><circle cx="23.5" cy="22.5" r="1.5"/><circle cx="24" cy="26" r="1.5"/></g></svg>`,
+sankey:`<svg viewBox="0 0 40 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="butt"><path d="M8 7c8 0 9 7 19 7" stroke-opacity=".42"/><path d="M8 14c8 0 9 10 19 10" stroke-opacity=".28"/></g><g fill="currentColor"><rect x="4" y="4.5" width="4" height="11" rx="1"/><rect x="23" y="16.5" width="4" height="9" rx="1"/><rect x="32" y="3" width="4" height="10" rx="1"/><rect x="32" y="17.5" width="4" height="10" rx="1"/></g></svg>`
 };
 function chartThumb(id){return CHART_THUMB[id]||''}
 const PLAN_GROUP_ORDER=['趋势与组间差异','3维','单变量分布','变量关系','组成与综合评价','差异分析'];
 function goalRecommendedIds(goal){
-  const map={compare:['box','bar','violin','line'],trend:['line','curve','bar'],dist:['box','violin','hist','kde'],relation:['scatter','heatmap'],multi:['radar','heatmap'],composition:['stacked','pie']};
+  const map={compare:['box','bar','violin','line'],trend:['line','curve','bar'],dist:['box','violin','hist','kde'],relation:['scatter','heatmap'],multi:['radar','heatmap'],composition:['stacked','sankey','pie']};
   return map[goal]||[];
 }
 function syncStepLabels(){
@@ -2537,13 +2546,14 @@ function ensureGalleryPositions(){
   if(s.yTitleY==null)s.yTitleY=s.height/2;if(s.legendX==null)s.legendX=120;if(s.legendY==null)s.legendY=62;
   if(s.legendFrameX==null)s.legendFrameX=108;if(s.legendFrameY==null)s.legendFrameY=50;if(s.methodNoteX==null)s.methodNoteX=s.width-24;if(s.methodNoteY==null)s.methodNoteY=s.height-10;
 }
-function galleryHasAxes(type=state.gallery.type){return !['pie','radar','heatmap'].includes(type)}
+function galleryHasAxes(type=state.gallery.type){return !['pie','radar','heatmap','sankey'].includes(type)}
 function galleryHasLegend(type=state.gallery.type){return true}
 function gallerySpecificLayerIds(type=state.gallery.type){
   const map={
     hist:[['histogram','柱体与分箱']],kde:[['density','密度曲线']],box:[['box-elements','箱体 / 中位线 / 须线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],violin:[['violin-elements','小提琴 / 箱线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],
     scatter:[['regression','拟合线与相关系数'],['method-note','方法说明']],stacked:[['stack-mode','堆叠方式'],['stacked-error','误差棒与数值标注']],pie:[['pie-label','比例标签']],
-    heatmap:[['heatmap-beauty','美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']]
+    heatmap:[['heatmap-beauty','美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']],
+    sankey:[['sankey-layout','节点布局'],['sankey-links','连线样式'],['sankey-nodes','节点样式'],['sankey-labels','标签与数值'],['method-note','方法说明']]
   };return map[type]||[];
 }
 function galleryStudioLayers(){
@@ -2779,6 +2789,44 @@ function gallerySpecificPropertyHtml(type,id){
     return gallerySection('美化',[gSelect('radarBeautyStyle','美化样式',[['classic','经典雷达'],['ring','彩色分区环状']]),gRange('radarRingWidth','彩色环宽度',10,60,1),gSelect('radarRingPalette','彩色环配色',[['macaron','马卡龙'],['morandi','莫兰迪'],['rainbow','彩虹']]),gRange('radarRingOpacity','彩色环不透明度',.2,1,.05),gSelect('radarGridShape','网格形状',[['auto','跟随样式'],['polygon','多边形'],['circle','同心圆']]),gSelect('radarRingGridTone','环状网格线',[['neutral','中性灰'],['theme','跟随主题']]),gSelect('radarRingLabelPos','标签位置',[['outside','彩色环外侧'],['inside','彩色环内']]),gCheck('radarCircleMarkers','圆点标记'),colorFields,`<div style="margin:6px 0 8px"><button type="button" data-action="radar-ring-reset" class="ghost" style="padding:6px 12px;border:1px solid #c9d2d8;border-radius:5px;background:#fff;cursor:pointer">恢复预设配色</button></div>`])+`<div class="hint">「彩色分区环状」会在每个指标外侧生成一个彩色扇区，数据填充自动降为 8%，网格默认改为同心圆并使用中性灰，指标名移到彩色环外侧；切回「经典雷达」即恢复原样。彩色环宽度建议 22–34。也可以直接点击图上的彩色圆环，自动定位到对应颜色。</div>`;
   }
   if(id==='radar-series')return gallerySection('数据呈现',[gCheck('radarFill','数据多边形半透明填充'),gCheck('radarShowMarkers','显示形状标记'),gRange('radarPointSize','节点大小',0,10,.5)])+`<div class="method-badge"><b>默认论文模式：</b>数据多边形使用同系列半透明填充，节点为同系列实心色；每个系列的颜色、线宽和标记可在「数据对象」中单独调整。</div>`;
+  if(id==='sankey-layout')return gallerySection('分层布局',[
+    gRange('sankeyNodeWidth','节点宽度',6,48,1),
+    gRange('sankeyNodePadding','节点间距',2,48,1),
+    gCheck('sankeyShowLayerTitles','显示层标题'),
+    gText('sankeyLayerTitles','层标题（逗号分隔，可留空）'),
+    gRange('sankeyLayerTitleSize','层标题字号',8,24,1),
+    gSelect('sankeyLayerTitleWeight','层标题字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
+    gColor('sankeyLayerTitleColor','层标题颜色')
+  ])+`<div class="hint">每行一条「Source → Target」。Layer 留空时按连接关系自动分层；需要固定顺序时填 1、2、3，表示该行的来源在第 1、2、3 层、去向在下一层。层标题按逗号分隔依次对应第 1、2、3… 层，留空则显示 Stage 1、Stage 2…</div>`;
+  if(id==='sankey-links')return gallerySection('连线样式',[
+    gSelect('sankeyLinkColorMode','连线颜色',[['gradient','渐变（来源色 → 去向色）'],['source','跟随来源节点'],['target','跟回去向节点'],['single','统一颜色']]),
+    ...(s.sankeyLinkColorMode==='single'?[gColor('sankeyLinkColor','统一颜色')]:[]),
+    gRange('sankeyLinkOpacity','连线不透明度',.1,1,.05),
+    gRange('sankeyCurvature','弯曲程度',.15,.85,.05)
+  ])+`<div class="hint">连线宽度与 Value 成正比，是桑基图的核心编码；因此不提供单独“线宽”，避免宽度不再代表流量。</div>`;
+  if(id==='sankey-nodes')return gallerySection('节点样式',[
+    gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色（推荐）'],['single','统一颜色']]),
+    ...(s.sankeyNodeFillMode==='single'?[gColor('sankeyNodeColor','节点颜色')]:[]),
+    gRange('sankeyNodeBorderWidth','节点描边粗细',0,6,.1),
+    gColor('sankeyNodeBorderColor','节点描边颜色')
+  ])+`<div class="hint">按层着色时，第 1、2、3… 层分别使用「配色参数」里的第 1、2、3… 个颜色；层标题和图例会自动跟随。</div>`;
+  if(id==='sankey-labels')return gallerySection('节点标签',[
+    gCheck('sankeyShowNodeName','显示节点名称'),
+    gCheck('sankeyShowNodeValue','显示节点流量'),
+    gSelect('sankeyNodeValueMode','流量显示为',[['value','数值'],['percent','占比 %'],['both','数值 + 占比']]),
+    gRange('sankeyNodeNameSize','名称字号',8,24,1),
+    gSelect('sankeyNodeNameWeight','名称字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
+    gColor('sankeyNodeNameColor','名称颜色'),
+    gRange('sankeyNodeValueSize','数值字号',7,20,1),
+    gSelect('sankeyNodeValueWeight','数值字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
+    gColor('sankeyNodeValueColor','数值颜色')
+  ])+gallerySection('连线标签',[
+    gCheck('sankeyShowLinkValue','在连线中点标注流量'),
+    gRange('sankeyLinkValueSize','字号',7,20,1),
+    gSelect('sankeyLinkValueWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
+    gColor('sankeyLinkValueColor','颜色'),
+    gRange('sankeyLinkValueDecimals','小数位',0,3,1)
+  ])+`<div class="hint">节点名称默认带白色描边，压在连线上仍清晰；同层节点太密时自动隐藏重叠的标签，可增大「节点间距」。</div>`;
   if(id==='volcano-threshold')return gallerySection('差异阈值',[
     gNumber('volcanoFcThreshold','log₂FC 阈值（两侧对称）',0,20,.1),
     gNumber('volcanoPThreshold','P / FDR 阈值 α',.000001,1,.001),
@@ -2916,6 +2964,7 @@ function galleryStudioSeriesNames(){
   if(type==='spectrum'){const ser=state.spectrum?.data?.series;return ser&&ser.length?ser.map(x=>String(x.name)):[]}
   if(type==='thermal'){const all=[...(state.thermal?.data?.leftSeries||[]),...(state.thermal?.data?.importedDtgSeries||[]),...(state.thermal?.data?.rightSeries||[])];return [...new Set(all.map(x=>x.group||x.name).filter(Boolean))]}
   if(type==='volcano')return ['Up-regulated','Down-regulated','Not significant'];
+  if(type==='sankey'){if(!rows.length)return[];return sankeyLayerLabels(buildSankeyModel(rows).layers)}
   if(['hist','kde','box','violin','scatter','radar'].includes(type))return [...new Set(rows.map(r=>r.Group||'Series'))];
   if(['stacked','pie'].includes(type))return [...new Set(rows.map(r=>r.Component||'Component'))];
   if(type==='heatmap')return [];return [];
@@ -2932,6 +2981,7 @@ function galleryBuildMethodNote(){
   const mvs=(typeof state.multivar!=='undefined'&&state.multivar&&state.multivar.settings)?state.multivar.settings:{};
   const texts={hist:'直方图用于展示数据的分布形态，分箱数量与柱体样式可在「图形专属」面板中调整。',kde:'核密度估计（KDE）用于展示数据的平滑分布形态；带宽、曲线填充与 rug 设置见「图形专属」面板。',stacked:'堆叠图展示各成分的构成与总量，堆叠方式、误差棒与数值标注设置见「图形专属」面板。',pie:'饼图（圆环图）展示各成分的构成占比，比例标签设置见「图形专属」面板。',radar:'雷达图用于多指标综合比较，数据按指标归一化后绘制；网格、刻度与主题背景设置见「图形专属」面板。',
   volcano:'火山图同时展示变化幅度（log₂FC）与统计显著性（−log₁₀P）：显著上调为红点、显著下调为蓝点、其余为灰点；阈值、配色与特征名标注见「图形专属」面板。',
+  sankey:'桑基图用节点表示阶段、用连线表示流向，连线宽度与流量成正比；可用于展示物质、能量或数量的多级分配与损耗。节点宽度、间距、连线配色与标签设置见「图形专属」面板。',
   spectrum:'光谱图用于绘制原始仪器曲线，每条曲线来自一对 X/Y 或同一 X 下的一个 Y 列；仪器类型、X 轴方向与曲线样式设置见「图形专属」面板。',
   thermal:'热分析曲线（TGA/DSC/DTA）用于展示质量或热流随温度/时间的变化过程；仪器类型、曲线方向与样式设置见「图形专属」面板。',
   waterfall:'光谱瀑布图将多条曲线沿纵深分层堆叠，用于展示信号随时间或条件的演化；层间距、视角方向与配色设置见「图形专属」面板。',
@@ -3077,7 +3127,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
-    if(['heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
@@ -5131,7 +5181,8 @@ const GALLERY_SCHEMAS={
   composition:{name:'组成数据长表',columns:['Category','Component','Value','Error'],description:'Category 为横坐标类别，Component 为类别内部组成；Error 为误差（SD/SE），用于堆叠图的误差棒，可留空；饼图可将 Category 全部填写为 Overall。列名写成 A-1、A-2、A-3 时视为 A 组的平行样本，堆叠图默认取平均并只画一根 A 柱子；完全相同的列名视为重复测定。'},
   matrix:{name:'多指标矩阵',columns:['Group','Moisture','pH','TBARS','Color_a','Texture'],description:'每行一个样本，每个数值指标占一列。用于相关性热图，并为后续 PCA、HCA 共用。列名末尾带 -1 / _1 / R1 的平行指标列会自动取平均合并为一列。'},
   radar:{name:'雷达图宽表',columns:['Group','Indicator 1','Indicator 2','Indicator 3','…'],description:'第一列始终是分组名 / 样品名，第一行其余列都是测得指标。导入时会自动把宽表转为雷达图数据；也兼容旧版 Group-Indicator-Value 长表。组名末尾带 -1 / _1 / R1 时按平行样本取平均合并为一组。'},
-  volcano:{name:'差异分析长表',columns:['Feature','FC','logFC','Pvalue','Padj'],description:'每行一个特征（基因、代谢物、蛋白或指标）。Feature 为名称；FC 为原始差异倍数，logFC 为已取 log₂ 的值（二选一，只填 FC 会自动计算 log₂）；Pvalue 为原始 P 值；Padj 为校正 P 值 / FDR（可留空，留空时使用 Pvalue）。'}
+  volcano:{name:'差异分析长表',columns:['Feature','FC','logFC','Pvalue','Padj'],description:'每行一个特征（基因、代谢物、蛋白或指标）。Feature 为名称；FC 为原始差异倍数，logFC 为已取 log₂ 的值（二选一，只填 FC 会自动计算 log₂）；Pvalue 为原始 P 值；Padj 为校正 P 值 / FDR（可留空，留空时使用 Pvalue）。'},
+  sankey:{name:'流向长表（桑基图）',columns:['Source','Target','Value','Layer','Group'],description:'每行一条流向：物质/能量/数量从 Source 流向 Target，Value 为流量，连线宽度与它成正比。Layer 可留空（按连接关系自动分层），填 1、2、3 表示该行的 Source 在第 1、2、3 层，Target 在下一层；Group 可留空，仅用于区分流向的分组（可选）。'}
 };
 
 const GALLERY_CHARTS=[
@@ -5144,7 +5195,8 @@ const GALLERY_CHARTS=[
   {id:'pie',category:'组成比例',name:'饼图 / 圆环图',schema:'composition',desc:'展示少量组分占比。学术论文中应谨慎使用。'},
   {id:'heatmap',category:'多指标关系',name:'相关性热力图',schema:'matrix',desc:'计算数值指标的 Pearson 相关矩阵，并用色阶展示。'},
   {id:'radar',category:'综合评价',name:'雷达图',schema:'radar',desc:'同步比较多项感官或理化指标，可进行组内归一化。'},
-  {id:'volcano',category:'差异分析',name:'火山图',schema:'volcano',desc:'同时展示变化幅度（log₂FC）与统计显著性（−log₁₀P），快速筛选组间差异显著的特征。'}
+  {id:'volcano',category:'差异分析',name:'火山图',schema:'volcano',desc:'同时展示变化幅度（log₂FC）与统计显著性（−log₁₀P），快速筛选组间差异显著的特征。'},
+  {id:'sankey',category:'流向与过程',name:'桑基图',schema:'sankey',desc:'展示物质、能量或数量的多级流向与分流比例，连线宽度与流量成正比。'}
 ];
 const GALLERY_GOALS=[
   {id:'dist',name:'看一组数据的分布',desc:'查看偏态、多峰、离群值或分布宽窄。',recommend:[{kind:'gallery',id:'box',reason:'最适合查看中位数、四分位数和异常值。'},{kind:'gallery',id:'violin',reason:'样本量较多时同时展示密度与分位数。'},{kind:'gallery',id:'hist',reason:'需要看频数分布和分箱时使用。'},{kind:'gallery',id:'kde',reason:'需要更平滑地观察分布形态时使用。'}]},
@@ -5153,7 +5205,7 @@ const GALLERY_GOALS=[
   {id:'diff',name:'筛选差异指标',desc:'从大量特征中挑出组间变化显著的目标。',recommend:[{kind:'gallery',id:'volcano',reason:'差异分析结果的标准图：横轴看变化幅度，纵轴看显著性。'},{kind:'route',id:'bar',name:'分组柱状图',schema:'3平行×技术重复模板',reason:'已选定少数指标后，再用柱状图展示均值±误差。'}]},
   {id:'relation',name:'分析变量之间的关系',desc:'看两个或多个指标是否相关。',recommend:[{kind:'gallery',id:'scatter',reason:'两个连续变量关系的首选图。'},{kind:'gallery',id:'heatmap',reason:'要同时查看多个指标相关性矩阵时使用。'}]},
   {id:'multi',name:'做综合评价或样本区分',desc:'多个指标共同分析样本差异与综合表现。',recommend:[{kind:'gallery',id:'radar',reason:'多指标综合展示，适合感官或理化综合评价。'},{kind:'gallery',id:'heatmap',reason:'多个指标的高低模式与相关关系。'},{kind:'view',id:'multivar',name:'PCA / PLS-DA',schema:'多指标矩阵',reason:'需要更正式的多元统计区分样本时进入高级分析。'},{kind:'view',id:'cluster',name:'HCA / 热图',schema:'多指标矩阵',reason:'查看样品或指标的聚类关系。'}]},
-  {id:'composition',name:'看组分构成或占比',desc:'比较配方、组分或构成比例。',recommend:[{kind:'gallery',id:'stacked',reason:'论文中优先使用堆叠条形图展示组分构成。'},{kind:'gallery',id:'pie',reason:'仅类别较少时可用，学术论文谨慎使用。'}]}
+  {id:'composition',name:'看组分构成或占比',desc:'比较配方、组分或构成比例。',recommend:[{kind:'gallery',id:'stacked',reason:'论文中优先使用堆叠条形图展示组分构成。'},{kind:'gallery',id:'sankey',reason:'需要展示原料→加工→产品的多级流向与分流比例时使用。'},{kind:'gallery',id:'pie',reason:'仅类别较少时可用，学术论文谨慎使用。'}]}
 ];
 
 function bindGallery(){
@@ -5237,7 +5289,9 @@ function resetGallerySettings(){
   s.legendSymbol='auto';
   // 饼图默认不加描边：旧版渲染把未设置的边框画成白色分隔线，会和用户自己设置的边框冲突。
   if(def.id==='pie'){s.lineWidth=0;s.pieLabelMode='inside';s.pie3d=false;s.pieBorderWidth=0;s.pieBorderColor='';state.gallery.pieLabelPos={};state.gallery.pieOutLabelPos={};}
-  if(def.id==='radar'){s.title='Radar chart';s.titleVisible=false;s.legendOrientation='horizontal';s.legendColumns=3;s.legendX=78;s.legendY=45;s.radarFill=true;s.radarShowMarkers=true;s.radarLevels=4;s.radarMin='auto';s.radarMax='auto';s.radarLabelOffset=32;s.radarShowTickLabels=true;s.radarTickDecimals='auto';s.radarTickLabelSize=11;s.radarTickLabelPosition='top';s.radarTickLabelOffset=10;s.radarTheme='rose';s.radarGradientMode='radial';s.radarGridColor='#c8aebc';s.radarSpokeColor='#9e8794';s.radarGridWidth=.9;s.radarSpokeWidth=1.15;s.radarBandMode='theme-gradient';s.radarSmartHighlight=true;s.radarHighlightThreshold=0;s.radarHighlightStrength=.24;}s.heatmapCluster='none';s.heatmapShowDendrogram=false;state.gallery.seriesStyles={};applyGalleryStylePreset(state.gallery.type||def.id);state.gallery.selected=def.id==='radar'?'radar-grid':'title';state.gallery.selectedSeries=0;
+  if(def.id==='radar'){s.title='Radar chart';s.titleVisible=false;s.legendOrientation='horizontal';s.legendColumns=3;s.legendX=78;s.legendY=45;s.radarFill=true;s.radarShowMarkers=true;s.radarLevels=4;s.radarMin='auto';s.radarMax='auto';s.radarLabelOffset=32;s.radarShowTickLabels=true;s.radarTickDecimals='auto';s.radarTickLabelSize=11;s.radarTickLabelPosition='top';s.radarTickLabelOffset=10;s.radarTheme='rose';s.radarGradientMode='radial';s.radarGridColor='#c8aebc';s.radarSpokeColor='#9e8794';s.radarGridWidth=.9;s.radarSpokeWidth=1.15;s.radarBandMode='theme-gradient';s.radarSmartHighlight=true;s.radarHighlightThreshold=0;s.radarHighlightStrength=.24;}
+  if(def.id==='sankey'){s.title='Sankey diagram';s.titleVisible=false;s.legend=false;s.legendOrientation='vertical';s.legendColumns=1;s.legendX=78;s.legendY=52;s.sankeyLinkColorMode='gradient';s.sankeyLinkOpacity=.45;s.sankeyNodeFillMode='layer';s.sankeyNodeWidth=16;s.sankeyNodePadding=16;s.sankeyCurvature=.5;s.sankeyShowNodeName=true;s.sankeyShowNodeValue=false;s.sankeyShowLinkValue=false;s.sankeyShowLayerTitles=true;s.sankeyLayerTitles='';s.sankeyNodeNameSize=12;s.sankeyNodeValueSize=10;s.sankeyLinkValueDecimals=1;}
+  s.heatmapCluster='none';s.heatmapShowDendrogram=false;state.gallery.seriesStyles={};applyGalleryStylePreset(state.gallery.type||def.id);state.gallery.selected=def.id==='radar'?'radar-grid':def.id==='sankey'?'sankey-layout':'title';state.gallery.selectedSeries=0;
 }
 
 function galleryTemplateRows(type=state.gallery.type){
@@ -5278,6 +5332,21 @@ function galleryTemplateRows(type=state.gallery.type){
     {Feature:'Maltol',FC:0.72,logFC:'',Pvalue:0.24,Padj:0.32},
     {Feature:'Pyrazine',FC:1.05,logFC:'',Pvalue:0.55,Padj:0.62},
     {Feature:'Octanoic acid',FC:0.88,logFC:'',Pvalue:0.78,Padj:0.82}
+  ];
+  // v1.9.168：桑基图示例按“原料 → 前处理 → 成型 → 干燥/油炸 → 成品”五层组织，
+  // 每个节点进出流量守恒（允许少量损耗支路），便于直接替换成自己的数据。
+  if(type==='sankey')return [
+    {Source:'Raw material',Target:'Cleaning',Value:100,Layer:1,Group:'Pretreatment'},
+    {Source:'Raw material',Target:'Sorting',Value:32,Layer:1,Group:'Pretreatment'},
+    {Source:'Cleaning',Target:'Cutting',Value:96,Layer:2,Group:'Processing'},
+    {Source:'Cleaning',Target:'Cleaning loss',Value:4,Layer:2,Group:'Loss'},
+    {Source:'Sorting',Target:'Cutting',Value:30,Layer:2,Group:'Processing'},
+    {Source:'Cutting',Target:'Drying',Value:74,Layer:3,Group:'Processing'},
+    {Source:'Cutting',Target:'Frying',Value:52,Layer:3,Group:'Processing'},
+    {Source:'Drying',Target:'Packing',Value:66,Layer:4,Group:'Product'},
+    {Source:'Drying',Target:'Drying loss',Value:8,Layer:4,Group:'Loss'},
+    {Source:'Frying',Target:'Packing',Value:46,Layer:4,Group:'Product'},
+    {Source:'Frying',Target:'Frying loss',Value:6,Layer:4,Group:'Loss'}
   ];
   return [];
 }
@@ -5343,7 +5412,7 @@ function volcanoDemoRows(){
   }
   return rows;
 }
-function loadGalleryDemo(){let rows=galleryDef().id==='volcano'?volcanoDemoRows():galleryTemplateRows();const sch=galleryDef().schema;if(sch==='radar')rows=normalizeGalleryRows(rows,'radar');if(sch==='volcano')rows=normalizeGalleryRows(rows,'volcano');state.gallery.rows=rows;state.gallery.sourceName='内置示例';renderGallery();toast('已载入示例数据')}
+function loadGalleryDemo(){let rows=galleryDef().id==='volcano'?volcanoDemoRows():galleryTemplateRows();const sch=galleryDef().schema;if(['radar','volcano','sankey'].includes(sch))rows=normalizeGalleryRows(rows,sch);state.gallery.rows=rows;state.gallery.sourceName='内置示例';renderGallery();toast('已载入示例数据')}
 
 async function handleGalleryFile(file){
   try{
@@ -5408,6 +5477,21 @@ function normalizeGalleryRows(rows,schema){
     });
     return out.filter(r=>Number.isFinite(r.logFC)&&Number.isFinite(r.Pvalue));
   }
+  if(schema==='sankey'){
+    const out=[];
+    rows.forEach(r=>{
+      const source=String(pickAlias(r,['Source','From','Origin','Start','来源','起点','源','上游'])||'').trim();
+      const target=String(pickAlias(r,['Target','To','Destination','End','去向','终点','汇','下游'])||'').trim();
+      const value=numOrNull(pickAlias(r,['Value','Flow','Amount','Weight','Count','流量','数量','值','数值','质量','能量']));
+      const layer=numOrNull(pickAlias(r,['Layer','Stage','Step','Level','层','阶段','层级']));
+      if(!source||!target||source===target||value==null||value<=0)return;
+      out.push({Source:source,Target:target,Value:value,Layer:layer==null?'':Math.max(1,Math.round(layer)),Group:String(pickAlias(r,['Group','Category','Path','分组','类别','路径'])||'').trim()});
+    });
+    // 完全相同的来源/去向/层/分组视为重复记录，流量相加。
+    const acc=new Map();
+    out.forEach(r=>{const k=`${r.Source}\u0001${r.Target}\u0001${r.Layer}\u0001${r.Group}`;if(acc.has(k))acc.get(k).Value+=r.Value;else acc.set(k,{...r})});
+    return [...acc.values()];
+  }
   if(schema==='univariate'){
     const out=[];
     rows.forEach((r,i)=>{
@@ -5464,9 +5548,82 @@ function normalizeGalleryRows(rows,schema){
 }
 
 function analyzeVolcano(rows){return {hasPadj:rows.some(r=>r.Padj!=null),total:rows.length}}
+// ===== v1.9.168 桑基图：分层、节点排序、流量守恒 =====
+// 参考 d3-sankey 的通用做法：节点高度取 max(入流量, 出流量)，同层节点按相邻层
+// 的平均位置（重心）排序以减少连线交叉，连线从节点边缘按流量比例依次排开。
+function sankeyLayerLabels(layerCount){
+  const titles=String(state.gallery.settings.sankeyLayerTitles||'').split(/[,，;；\/|]+/).map(t=>t.trim()).filter(Boolean);
+  return Array.from({length:Math.max(1,Number(layerCount)||1)},(_,i)=>titles[i]||`Stage ${i+1}`);
+}
+function buildSankeyModel(rows){
+  const nodes=[],nodeMap=new Map(),links=[];
+  const nodeOf=name=>{
+    if(!nodeMap.has(name)){const n={name,layer:null,order:nodeMap.size,in:0,out:0,value:0,inLinks:[],outLinks:[]};nodeMap.set(name,n);nodes.push(n)}
+    return nodeMap.get(name);
+  };
+  (rows||[]).forEach(r=>{
+    const source=String(r.Source||'').trim(),target=String(r.Target||'').trim(),value=Number(r.Value);
+    if(!source||!target||source===target||!Number.isFinite(value)||value<=0)return;
+    const a=nodeOf(source),b=nodeOf(target),raw=Number(r.Layer);
+    const layer=Number.isFinite(raw)&&raw>0?Math.round(raw):null;
+    const link={source:a,target:b,value,group:String(r.Group||'').trim(),layer,index:links.length,sy:0,ty:0,h:0};
+    a.outLinks.push(link);b.inLinks.push(link);a.out+=value;b.in+=value;links.push(link);
+  });
+  if(!links.length)return{nodes:[],links:[],layers:0,layersArr:[],total:0,rootTotal:0};
+  // 显式 Layer：该行 Source 在第 N 层、Target 在第 N+1 层。取最靠后的要求，避免冲突。
+  links.forEach(l=>{
+    if(l.layer==null)return;
+    const base=l.layer-1;
+    if(l.source.layer==null||l.source.layer<base)l.source.layer=base;
+    if(l.target.layer==null||l.target.layer<base+1)l.target.layer=base+1;
+  });
+  // 没有 Layer 的节点：无入边者作为起点，其余按上游最长路径逐轮推进。
+  let guard=0;
+  while(nodes.some(n=>n.layer==null)&&guard++<nodes.length+4){
+    nodes.forEach(n=>{
+      if(n.layer!=null)return;
+      if(!n.inLinks.length){n.layer=0;return}
+      const ups=n.inLinks.map(l=>l.source.layer).filter(v=>v!=null);
+      if(ups.length)n.layer=Math.max(...ups)+1;
+    });
+  }
+  nodes.forEach(n=>{if(n.layer==null)n.layer=0});
+  // 环或倒流：保证 Target 始终比 Source 深一层，最多迭代节点数轮。
+  for(let pass=0;pass<nodes.length;pass++){
+    let changed=false;
+    links.forEach(l=>{if(l.target.layer<=l.source.layer){l.target.layer=l.source.layer+1;changed=true}});
+    if(!changed)break;
+  }
+  const used=[...new Set(nodes.map(n=>n.layer))].sort((a,b)=>a-b),remap=new Map(used.map((v,i)=>[v,i]));
+  nodes.forEach(n=>{n.layer=remap.get(n.layer);n.value=Math.max(n.in,n.out)});
+  const layerCount=used.length,layersArr=Array.from({length:layerCount},()=>[]);
+  nodes.forEach(n=>layersArr[n.layer].push(n));
+  const baryOf=(n,pos)=>{let sum=0,c=0;n.inLinks.concat(n.outLinks).forEach(l=>{const o=l.source===n?l.target:l.source;if(pos.has(o.name)){sum+=pos.get(o.name);c++}});return c?sum/c:n.order};
+  const sortPass=dir=>{
+    for(let li=dir>0?1:layerCount-2;li>=0&&li<layerCount;li+=dir){
+      const ref=layersArr[li-dir];if(!ref||!ref.length)continue;
+      const pos=new Map(ref.map((n,i)=>[n.name,i]));
+      layersArr[li].sort((a,b)=>{const ba=baryOf(a,pos),bb=baryOf(b,pos);return ba-bb||a.order-b.order});
+    }
+  };
+  for(let k=0;k<4;k++)sortPass(k%2?-1:1);
+  const rootTotal=links.filter(l=>l.source.layer===0).reduce((s,l)=>s+l.value,0);
+  const total=rootTotal||links.reduce((s,l)=>s+l.value,0);
+  return{nodes,links,layers:layerCount,layersArr,total,rootTotal};
+}
+function analyzeSankey(rows){
+  const m=buildSankeyModel(rows),total=m.rootTotal||m.links.reduce((s,l)=>s+l.value,0);
+  const table=m.links.map(l=>({Source:l.source.name,Target:l.target.name,Value:l.value,Percent:total?l.value/total*100:0})).sort((a,b)=>b.Value-a.Value||a.Source.localeCompare(b.Source));
+  const top=table[0],parts=[`共 ${m.nodes.length} 个节点、${m.links.length} 条流向，分 ${m.layers} 层，总流量 ${formatNumber(total,3)}。`];
+  if(top)parts.push(`最大流向为 ${top.Source} → ${top.Target}（${formatNumber(top.Value,3)}，占 ${formatNumber(top.Percent,1)}%）。`);
+  parts.push('连线宽度与流量成正比；节点流量取进出流量的较大者，进出不完全相等时较小一侧会在节点内留白，属于正常现象。');
+  return{kind:'sankey',table,summary:[['节点数',m.nodes.length],['流向数',m.links.length],['层级数',m.layers],['总流量',formatNumber(total,3)]],text:parts.join('')};
+}
+
 function analyzeGalleryData(){
   const rows=state.gallery.rows,def=galleryDef();if(!rows.length){state.gallery.analysis=null;return}
   if(def.schema==='volcano')state.gallery.analysis=analyzeVolcano(rows);
+  else if(def.schema==='sankey')state.gallery.analysis=analyzeSankey(rows);
   else if(def.schema==='univariate')state.gallery.analysis=analyzeUnivariate(rows);
   else if(def.schema==='xy')state.gallery.analysis=analyzeXY(rows);
   else if(def.schema==='composition')state.gallery.analysis=analyzeComposition(rows);
@@ -5612,6 +5769,7 @@ function renderGallerySettings(){
   if(def.id==='pie')specific=gCheck('donut','圆环图');
   if(def.id==='heatmap')specific=gCheck('showCorrelation','显示相关系数数字');
   if(def.id==='radar')specific=gCheck('normalize','按指标0–1归一化')+gCheck('radarShowMarkers','显示节点')+gSelect('radarTheme','雷达色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name]))+gSelect('radarGradientMode','渐变方向',[['radial','中心→外圈'],['left-right','左→右'],['right-left','右→左'],['top-bottom','上→下'],['bottom-top','下→上'],['diag-down','左上→右下'],['diag-up','左下→右上']])+gRange('radarLabelOffset','标签距离',8,70,1);
+  if(def.id==='sankey')specific=gRange('sankeyNodeWidth','节点宽度',6,48,1)+gRange('sankeyNodePadding','节点间距',2,48,1)+gSelect('sankeyLinkColorMode','连线颜色',[['gradient','来源→去向渐变'],['source','跟随来源'],['target','跟回去向'],['single','统一颜色']])+gRange('sankeyLinkOpacity','连线不透明度',.1,1,.05)+gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色'],['single','统一颜色']])+gCheck('sankeyShowNodeName','显示节点名称')+gCheck('sankeyShowNodeValue','显示节点流量')+gCheck('sankeyShowLinkValue','标注连线流量');
   $('#gallerySettings').innerHTML=common+`<div class="subhead">当前图形</div>`+specific;
   $$('[data-gsetting]').forEach(el=>el.addEventListener('input',()=>{let v=el.type==='checkbox'?el.checked:el.value;if(['range','number'].includes(el.type))v=Number(v);state.gallery.settings[el.dataset.gsetting]=v;if(el.dataset.gsetting==='colorScheme')state.gallery.palette=[...(templates[v]?.colors||templates.foodchem.colors)];if(el.dataset.gsetting==='radarTheme')applyRadarTheme(v);analyzeGalleryData();renderGalleryAnalysis();renderGalleryChart();const out=$(`[data-gout="${el.dataset.gsetting}"]`);if(out)out.textContent=v}));
 }
@@ -5632,6 +5790,7 @@ function gallerySvgMarkup(svgId='gallerySvg',interactive=false){
   if(def.id==='hist')body=galleryHistogram(W,H);else if(def.id==='kde')body=galleryKde(W,H);else if(def.id==='box')body=galleryBox(W,H,false);else if(def.id==='violin')body=galleryBox(W,H,true);
   else if(def.id==='scatter')body=galleryScatter(W,H);else if(def.id==='stacked')body=galleryStacked(W,H);else if(def.id==='pie')body=galleryPie(W,H);
   else if(def.id==='heatmap')body=galleryHeatmap(W,H);else if(def.id==='radar')body=galleryRadar(W,H);else if(def.id==='volcano')body=galleryVolcano(W,H);
+  else if(def.id==='sankey')body=gallerySankey(W,H);
   const cls=interactive?'chart-object':'';
   const shadow=`<filter id="galleryLegendShadow" x="-40%" y="-40%" width="190%" height="200%"><feDropShadow dx="${s.legendShadowX}" dy="${s.legendShadowY}" stdDeviation="${s.legendShadowBlur}" flood-color="#263238" flood-opacity="${s.legendShadowOpacity}"/></filter><marker id="chartAnnotationArrow" markerWidth="9" markerHeight="9" refX="7.2" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,7 L8,3.5 z" fill="context-stroke"/></marker>`;
   const title=s.titleVisible&&s.title?`<text data-gobject="title" data-gdrag="title" class="${cls} draggable" x="${titleX}" y="${titleY}" text-anchor="middle" font-size="${s.titleSize}" font-weight="${s.titleWeight}" fill="${s.titleColor}">${esc(s.title)}</text>`:'';
@@ -5646,6 +5805,7 @@ function galleryMethodNoteText(){
   if(type==='scatter')return `相关：${correlationMethodLabel(s.correlationMethod)}；拟合：普通最小二乘线性回归`;
   if(type==='heatmap')return `相关矩阵：${correlationMethodLabel(s.correlationMethod)}`;
   if(type==='volcano'){const hasPadj=!!state.gallery.rows.some(r=>r.Padj!=null);return `差异阈值：|log₂FC| ≥ ${Number(s.volcanoFcThreshold)||1}，${hasPadj?'FDR':'P'} < ${Number(s.volcanoPThreshold)||.05}；Y 轴为 −log₁₀(${hasPadj?'校正 P':'P'})`}
+  if(type==='sankey'){const m=buildSankeyModel(state.gallery.rows);return `桑基图：${m.layers} 层 · ${m.nodes.length} 节点 · ${m.links.length} 流向；线宽 ∝ 流量`}
   return '';
 }
 function galleryMethodNoteSvg(W,H,interactive=false){
@@ -6189,6 +6349,96 @@ function galleryPie(W,H){
     });
   }
   return `${walls}${wallsInner}${bottomRimInner}${bottomRimOuter}${faces}${lead}${galleryLegend(rows.map(r=>r.Component))}`;
+}
+function gallerySankey(W,H){
+  const s=state.gallery.settings,m=buildSankeyModel(state.gallery.rows);
+  if(!m.links.length)return '';
+  const nodeW=clamp(Number(s.sankeyNodeWidth)||16,6,48),pad=clamp(Number(s.sankeyNodePadding)||16,2,48);
+  // 顶部为图题 / 副标题 / 层标题让位，底部为方法说明让位。
+  const headerBottom=Math.max(s.titleVisible&&s.title?(Number(s.titleY)||38)+12:0,s.subtitleEnabled&&s.subtitle?(Number(s.subtitleY)||58)+10:0);
+  const showTitles=s.sankeyShowLayerTitles!==false;
+  const p={l:24,r:26,t:Math.max(20,headerBottom+(showTitles?26:6)),b:34};
+  const availW=Math.max(60,W-p.l-p.r),availH=Math.max(60,H-p.t-p.b),L=m.layers;
+  const xOf=li=>L<=1?p.l+(availW-nodeW)/2:p.l+(availW-nodeW)*(li/(L-1));
+  // 所有层共用一个“像素/流量”比例，保证任何一层都能完整放进画布。
+  let ky=Infinity;
+  m.layersArr.forEach(arr=>{const sum=arr.reduce((a,n)=>a+n.value,0),room=availH-pad*Math.max(0,arr.length-1);if(sum>0)ky=Math.min(ky,room/sum)});
+  if(!Number.isFinite(ky)||ky<=0)ky=1;
+  m.layersArr.forEach((arr,li)=>{
+    const total=arr.reduce((a,n)=>a+n.value,0),height=total*ky+pad*Math.max(0,arr.length-1);
+    let y=p.t+Math.max(0,(availH-height)/2);
+    arr.forEach(n=>{n.x=xOf(li);n.y=y;n.h=Math.max(1,n.value*ky);y+=n.h+pad});
+  });
+  // 节点标签防重叠：同层上下中心过近时只保留先出现的名称，避免文字压字。
+  const nameSize=Number(s.sankeyNodeNameSize)||12;
+  m.layersArr.forEach(arr=>{
+    const order=arr.slice().sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));
+    order.forEach((n,i)=>{
+      const cy=n.y+n.h/2,prev=order[i-1],next=order[i+1];
+      const gap=Math.min(prev?cy-(prev.y+prev.h/2):1e9,next?(next.y+next.h/2)-cy:1e9);
+      n.labelOk=order.length===1||gap>=nameSize+2;
+    });
+  });
+  const layerColor=i=>s.sankeyNodeFillMode==='single'?(s.sankeyNodeColor||'#4f9c86'):getGallerySeriesStyle(i).color;
+  const nodeColor=n=>layerColor(n.layer);
+  m.links.forEach(l=>{l.h=l.value*ky});
+  m.layersArr.forEach(arr=>arr.forEach(n=>{
+    n.outLinks.sort((a,b)=>a.target.y-b.target.y||a.index-b.index);
+    n.inLinks.sort((a,b)=>a.source.y-b.source.y||a.index-b.index);
+    const outH=n.outLinks.reduce((a,l)=>a+l.h,0),inH=n.inLinks.reduce((a,l)=>a+l.h,0);
+    let oy=n.y+(n.h-outH)/2;n.outLinks.forEach(l=>{l.sy=oy;oy+=l.h});
+    let iy=n.y+(n.h-inH)/2;n.inLinks.forEach(l=>{l.ty=iy;iy+=l.h});
+  }));
+  const curv=clamp(Number(s.sankeyCurvature)||.5,.15,.85),linkMode=s.sankeyLinkColorMode||'gradient',linkOpacity=clamp(Number(s.sankeyLinkOpacity)||.45,.05,1);
+  const gradDefs=[],gradKey=new Map();
+  const linkFill=l=>{
+    if(linkMode==='source')return nodeColor(l.source);
+    if(linkMode==='target')return nodeColor(l.target);
+    if(linkMode==='single')return s.sankeyLinkColor||'#8fa3ad';
+    const a=paintSolid(nodeColor(l.source)),b=paintSolid(nodeColor(l.target)),k=a+'|'+b;
+    if(gradKey.has(k))return`url(#${gradKey.get(k)})`;
+    const id='sspSankey'+gradKey.size+'_'+Math.random().toString(36).slice(2,6);
+    gradKey.set(k,id);
+    gradDefs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+    return`url(#${id})`;
+  };
+  let linkSvg='';
+  m.links.forEach(l=>{
+    const sx=l.source.x+nodeW,tx=l.target.x,xm=sx+(tx-sx)*curv;
+    const d=`M${sx.toFixed(1)},${l.sy.toFixed(1)} C${xm.toFixed(1)},${l.sy.toFixed(1)} ${xm.toFixed(1)},${l.ty.toFixed(1)} ${tx.toFixed(1)},${l.ty.toFixed(1)} L${tx.toFixed(1)},${(l.ty+l.h).toFixed(1)} C${xm.toFixed(1)},${(l.ty+l.h).toFixed(1)} ${xm.toFixed(1)},${(l.sy+l.h).toFixed(1)} ${sx.toFixed(1)},${(l.sy+l.h).toFixed(1)} Z`;
+    linkSvg+=`<path d="${d}" fill="${linkFill(l)}" fill-opacity="${linkOpacity}" stroke="none"/>`;
+    if(s.sankeyShowLinkValue&&l.h>=6){
+      const lx=(sx+tx)/2,ly=(l.sy+l.ty)/2+l.h/2;
+      linkSvg+=`<text x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle" font-size="${Number(s.sankeyLinkValueSize)||10}" font-weight="${s.sankeyLinkValueWeight||400}" fill="${s.sankeyLinkValueColor||'#5f6d75'}" paint-order="stroke" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">${formatNumber(l.value,Number(s.sankeyLinkValueDecimals)||0)}</text>`;
+    }
+  });
+  const valueSize=Number(s.sankeyNodeValueSize)||10,valMode=s.sankeyNodeValueMode||'value',showVal=!!s.sankeyShowNodeValue;
+  const valueOf=n=>valMode==='percent'?`${formatNumber(m.total?n.value/m.total*100:0,1)}%`:valMode==='both'?`${formatNumber(n.value,1)} (${formatNumber(m.total?n.value/m.total*100:0,1)}%)`:formatNumber(n.value,1);
+  let nodeSvg='',labelSvg='';
+  m.layersArr.forEach((arr,li)=>{
+    let g='';
+    arr.forEach(n=>{
+      g+=`<rect x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="1.6" fill="${nodeColor(n)}" stroke="${s.sankeyNodeBorderColor||'#ffffff'}" stroke-width="${clamp(Number(s.sankeyNodeBorderWidth)||0,0,6)}"/>`;
+      if(!n.labelOk)return;
+      const isLast=li===L-1,tx=isLast?n.x-6:n.x+nodeW+6,anchor=isLast?'end':'start',cy=n.y+n.h/2;
+      const nameY=showVal?cy+valueSize*.25:cy+nameSize*.35;
+      if(s.sankeyShowNodeName!==false)labelSvg+=`<text x="${tx.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="${anchor}" font-size="${nameSize}" font-weight="${s.sankeyNodeNameWeight||600}" fill="${s.sankeyNodeNameColor||'#20262b'}" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${esc(n.name)}</text>`;
+      if(showVal)labelSvg+=`<text x="${tx.toFixed(1)}" y="${(nameY+valueSize+1).toFixed(1)}" text-anchor="${anchor}" font-size="${valueSize}" font-weight="${s.sankeyNodeValueWeight||400}" fill="${s.sankeyNodeValueColor||'#5f6d75'}" paint-order="stroke" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">${valueOf(n)}</text>`;
+    });
+    nodeSvg+=`<g data-gobject="series" data-gseries="${li}" class="chart-object">${g}</g>`;
+  });
+  const labels=sankeyLayerLabels(L);
+  const fitTxt=(txt,maxW,size,weight)=>{if(measureLegendText(txt,size,weight)<=maxW)return txt;let out=txt;while(out.length>1&&measureLegendText(out+'…',size,weight)>maxW)out=out.slice(0,-1);return out+'…'};
+  const maxTitleW=Math.max(30,availW/Math.max(1,L)-8);
+  let titleSvg='';
+  if(showTitles)m.layersArr.forEach((arr,li)=>{
+    const size=Number(s.sankeyLayerTitleSize)||13,weight=s.sankeyLayerTitleWeight||600;
+    const text=fitTxt(labels[li]||'',maxTitleW,size,weight),half=measureLegendText(text,size,weight)*.56;
+    const cx=clamp(xOf(li)+nodeW/2,6+half,W-6-half);
+    titleSvg+=`<text x="${cx.toFixed(1)}" y="${(p.t-10).toFixed(1)}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${s.sankeyLayerTitleColor||'#20262b'}">${esc(text)}</text>`;
+  });
+  const legend=s.legend&&s.sankeyNodeFillMode!=='single'?galleryLegend(labels):'';
+  return `${gradDefs.length?`<defs>${gradDefs.join('')}</defs>`:''}${linkSvg}${nodeSvg}${labelSvg}${titleSvg}${legend}`;
 }
 function hexRgb(hex){const h=String(hex||'#000000').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return[0,0,0];const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}
 function rgbHex(rgb){return'#'+rgb.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('')}
