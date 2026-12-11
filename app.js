@@ -2971,7 +2971,7 @@ function galleryExportStyle(){var s=state.gallery.settings||{};var pal=state.gal
   // v1.9.85：调色板写"图上真实生效的颜色"（逐系列解析），否则颜色改在“数据系列”里时导出的 palette 还是旧的默认色，
   // 导入回来颜色就对不上——这正是"参数没导出颜色"的原因。
   try{var _names=galleryStudioSeriesNames();if(_names.length){var _res=[];for(var _i=0;_i<_names.length;_i++){_res.push(getGallerySeriesStyle(_i).color)}if(_res.length===_names.length&&_res.every(function(c){return typeof c==='string'&&c}))pal=_res}}catch(_e){}
-  var payload={type:'foodlab-gallery-style',version:2,palette:pal,settings:Object.assign({},s),seriesStyles:state.gallery.seriesStyles&&typeof state.gallery.seriesStyles==='object'?JSON.parse(JSON.stringify(state.gallery.seriesStyles)):{}};
+  var payload={type:'foodlab-gallery-style',version:3,palette:pal,settings:Object.assign({},s),seriesStyles:state.gallery.seriesStyles&&typeof state.gallery.seriesStyles==='object'?JSON.parse(JSON.stringify(state.gallery.seriesStyles)):{},annotations:JSON.parse(JSON.stringify(state.gallery.annotations||[])),pieLabelPos:JSON.parse(JSON.stringify(state.gallery.pieLabelPos||{})),pieOutLabelPos:JSON.parse(JSON.stringify(state.gallery.pieOutLabelPos||{}))};
   download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'SimpleSciPlot_图参数.json');toast('图参数已导出（风格类设置，不含数据）')}
 async function galleryImportStyle(file){try{var obj=JSON.parse(await readAsText(file));
     if(obj.protocol==='sp1'||(obj.meta&&obj.meta.chartType&&obj.colors&&Array.isArray(obj.colors.series))){
@@ -2996,6 +2996,10 @@ async function galleryImportStyle(file){try{var obj=JSON.parse(await readAsText(
       if(_ck.length>1&&_uniq.length===1&&state.gallery.palette.length>1){_ck.forEach(function(k){_restored[k].color=state.gallery.palette[Number(k)%state.gallery.palette.length]})}
       state.gallery.seriesStyles=_restored;
     }
+    // v1.9.163：标注、饼图标签位置同属图片参数，一并恢复。
+    if(obj.annotations!==undefined)state.gallery.annotations=JSON.parse(JSON.stringify(obj.annotations||[]));
+    if(obj.pieLabelPos&&typeof obj.pieLabelPos==='object')state.gallery.pieLabelPos=JSON.parse(JSON.stringify(obj.pieLabelPos));
+    if(obj.pieOutLabelPos&&typeof obj.pieOutLabelPos==='object')state.gallery.pieOutLabelPos=JSON.parse(JSON.stringify(obj.pieOutLabelPos));
     ensureGalleryPositions();renderGalleryStudioLayers();renderGalleryStudioProperties();renderGalleryStudioCanvas();syncGalleryQuickControls();toast('图参数已套用')}
   catch(err){toast('导入失败：'+(err.message||''))}}
 // sp1 spec → 画廊模式图参数
@@ -4948,7 +4952,7 @@ async function importPalette(file){try{var obj=JSON.parse(await readAsText(file)
 function applyHexString(txt){if(!txt||!txt.trim())return;var m=txt.match(/#[0-9a-fA-F]{3,8}/g)||[];var colors=m.map(function(h){h=h.toLowerCase();return h.length===4?'#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]:h});
   if(colors.length<2){toast('没识别到颜色，示例：#7B95C6,#49C2D9');return}
   state.chart.palette=colors;ensurePalette(chartGroups().length);rememberPalette(colors);renderProperties();renderChart();toast('已应用 '+colors.length+' 个颜色')}
-function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))}),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame)};
+function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))}),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame),breakAxis:!!state.chart.breakAxis,annotations:deep(state.chart.annotations),pieLabelPos:deep(state.chart.pieLabelPos),pieOutLabelPos:deep(state.chart.pieOutLabelPos)};
   download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'SimpleSciPlot_图参数.json');toast('图参数已导出（风格类设置，不含数据）')}
 async function importStyle(file){try{var obj=JSON.parse(await readAsText(file));
     if(obj.protocol==='sp1'||(obj.meta&&obj.meta.chartType&&obj.colors&&Array.isArray(obj.colors.series))){
@@ -4958,6 +4962,11 @@ async function importStyle(file){try{var obj=JSON.parse(await readAsText(file));
     Object.assign(state.chart.settings,obj.settings);if(Array.isArray(obj.palette)&&obj.palette.length){state.chart.palette=obj.palette;ensurePalette(chartGroups().length)}
     if(obj.seriesStyles&&typeof obj.seriesStyles==='object'){if(!state.chart.seriesStyles)state.chart.seriesStyles={};Object.assign(state.chart.seriesStyles,obj.seriesStyles)}
     if(obj.legend)Object.assign(state.chart.legend,obj.legend);if(obj.legendFrame)Object.assign(state.chart.legendFrame,obj.legendFrame);
+    // v1.9.163：断轴、标注、饼图标签位置也属于图片参数，随文件一起恢复。
+    if(typeof obj.breakAxis==='boolean')state.chart.breakAxis=obj.breakAxis;
+    if(obj.annotations!==undefined)state.chart.annotations=JSON.parse(JSON.stringify(obj.annotations||[]));
+    if(obj.pieLabelPos&&typeof obj.pieLabelPos==='object')state.chart.pieLabelPos=JSON.parse(JSON.stringify(obj.pieLabelPos));
+    if(obj.pieOutLabelPos&&typeof obj.pieOutLabelPos==='object')state.chart.pieOutLabelPos=JSON.parse(JSON.stringify(obj.pieOutLabelPos));
     prepareChartData();renderProperties();renderChart();toast('图参数已套用')}
   catch(err){toast('导入失败：'+(err.message||''))}}
 // 将 StyleGrab 的 sp1 spec 映射到 SimpleSciPlot 图参数（sp1 长度单位=画布宽比例 → 主站 px）
