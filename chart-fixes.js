@@ -1946,15 +1946,9 @@
     if(!s.heatmapCircularV150){s.heatmapCircularV150=true;s.heatmapCircularTreeWidth=48;}
     // v1.9.152：行树恢复“方形树弯曲”的圆弧画法，并加大中心留空/树深。
     if(!s.heatmapCircularV152){s.heatmapCircularV152=true;s.heatmapCircularInnerRatio=34;s.heatmapCircularTreeWidth=56;}
-    // v1.9.153：缺口下沿固定竖直向下（90°），列树挂到缺口下方。
-    if(!s.heatmapCircularV153){s.heatmapCircularV153=true;s.heatmapCircularColLabelAngle=54;}
-    // v1.9.154：缺口一条边在 12 点钟，列树画在另一条缺口线上（照参考图）。
-    if(!s.heatmapCircularV154){s.heatmapCircularV154=true;s.heatmapCircularColLabelAngle=306;}
-    // v1.9.155：缺口以 12 点钟为中心（234°–306°），列树在右侧缺口线外侧，叶片顺序直接取自聚类树。
-    if(!s.heatmapCircularV155){s.heatmapCircularV155=true;s.heatmapCircularColLabelAngle=270;}
-    // v1.9.156：缺口起点边固定在 12 点钟竖直方向（270°），缺口张开到 3 点钟；
+    // v1.9.158：缺口起点边固定在 12 点钟竖直方向（270°），缺口张开到 3 点钟；
     // 样品名贴着竖边逐环对齐，终点边接直角矩形列聚类树。
-    if(!s.heatmapCircularV156){s.heatmapCircularV156=true;s.heatmapCircularColLabelAngle=270;s.heatmapCircularColLabelSpan=90;}
+    if(!s.heatmapCircularV158){s.heatmapCircularV158=true;s.heatmapCircularColLabelAngle=270;s.heatmapCircularColLabelSpan=90;}
     const p=SCI_HEATMAP_PALETTES[s.heatmapPalette]||SCI_HEATMAP_PALETTES.blueWhiteRed;
     if(s.heatmapPalette!=='custom'){
       s.heatmapLowColor=p.low;s.heatmapMidColor=p.mid;s.heatmapHighColor=p.high;s.heatmapDiagonalColor=p.diagonal;
@@ -2325,7 +2319,7 @@
       if(s.heatmapShowGroupNames&&!showColDen){groupRuns(m.colGroups).forEach(run=>{const center=x0+(run.start+run.end+1)*cellW/2,w=(run.end-run.start+1)*cellW,fs=Math.min(Number(s.heatmapGroupLabelSize),Math.max(6.5,w/(String(run.group).length*.62+1))),fill=s.heatmapGroupLabelColorMode==='custom'?s.heatmapGroupLabelColor:gmap.get(run.group);body+=`<text x="${center}" y="${barY-4}" text-anchor="middle" font-size="${fs}" font-weight="${s.heatmapGroupLabelWeight}" fill="${fill}">${esc(run.group)}</text>`})}
     }
     if(showColDen){const treeBase=y0-annotationH-5;body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,treeBase,Math.max(10,colDen),'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`}
-    if(showRowDen)body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-8-leftLabelSpace,Math.max(20,rowDen-8),'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+    if(showRowDen)body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-6,Math.max(20,rowDen-8),'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     rows.forEach((v,i)=>{
       const y=yCenters[i]+yLabelSize*.34,labelX=s.heatmapRowLabelSide==='right'?x0+heatW+8:x0-8,anchor=s.heatmapRowLabelSide==='right'?'start':'end';
       body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${yLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
@@ -2346,7 +2340,7 @@
         const rawX0=42+leftLabelSpace+rowDen,baseY0=48+colDen+54,maxW=Math.max(100,W-rawX0-rightLabelSpace-95),maxH=Math.max(100,H-baseY0-80),side=Math.min(maxW,maxH),x0=Math.max(rawX0,Math.min((W-70-side)/2,W-70-side)),y0=Math.max(baseY0,(H-80-side)/2),cellW=side/cols.length,cellH=side/rows.length;
     const xCenters=cols.map((_,j)=>x0+(j+.5)*cellW),yCenters=rows.map((_,i)=>y0+(i+.5)*cellH);let body='';
     if(showDen&&m.colTree&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,y0-7,colDen-9,'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
-    if(showDen&&m.rowTree&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-8-leftLabelSpace,rowDen-9,'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+    if(showDen&&m.rowTree&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-6,rowDen-9,'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     if(s.heatmapShowGrid){const gw=Math.min(.6,Number(s.heatmapGridStrokeWidth)||.3),gcol=s.heatmapGridStroke;for(let j=0;j<=cols.length;j++){const gx=x0+j*cellW;body+=`<line x1="${gx}" y1="${y0}" x2="${gx}" y2="${y0+side}" stroke="${gcol}" stroke-width="${gw}"/>`}for(let i=0;i<=rows.length;i++){const gy=y0+i*cellH;body+=`<line x1="${x0}" y1="${gy}" x2="${x0+side}" y2="${gy}" stroke="${gcol}" stroke-width="${gw}"/>`}}
     const colLabelsBottom=s.heatmapColumnLabelSide==='bottom';cols.forEach((v,j)=>{const x=xCenters[j],y=colLabelsBottom?y0+side+16:y0-10;body+=`<text x="${x}" y="${y}" text-anchor="${colLabelsBottom?'end':'start'}" font-size="${s.heatmapXLabelSize}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" transform="rotate(${-Math.abs(Number(s.heatmapColumnLabelAngle)||0)} ${x} ${y})">${esc(v)}</text>`});
     rows.forEach((v,i)=>{const y=yCenters[i]+Number(s.heatmapYLabelSize)*.34,labelX=s.heatmapRowLabelSide==='right'?x0+side+8:x0-8,anchor=s.heatmapRowLabelSide==='right'?'start':'end';body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${s.heatmapYLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
@@ -2480,8 +2474,7 @@
     const rowLabelSize=Math.max(4.5,Number(s.heatmapCircularRowLabelSize)||9);
     const colLabelSize=Math.max(4.5,Number(s.heatmapCircularColLabelSize)||8);
     const rowLabelGap=Math.max(0,Number(s.heatmapCircularRowLabelGap)||0);
-    // 缺口扇面：缺口起点边固定在 12 点钟（270°，竖直），行扇区铺满其余角度。
-    // 样品名贴着这条竖边，列聚类树接在缺口的终点边上。
+    // 缺口起点边固定在 12 点钟（270°，竖直），样品名贴着这条竖边。
     const gapStart=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):270;
     const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):90,10,200);
     const showColLabels=s.heatmapCircularShowColLabels!==false;
