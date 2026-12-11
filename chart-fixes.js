@@ -1908,10 +1908,10 @@
     }
     // v1.9.144：热图「美化」——环形聚类热图默认参数。方形热图完全不受影响。
     if(!['square','circular'].includes(s.heatmapBeautyStyle))s.heatmapBeautyStyle='square';
-    s.heatmapCircularInnerRatio=clamp(Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):30,5,50);
+    s.heatmapCircularInnerRatio=clamp(Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):34,5,50);
     s.heatmapCircularStartAngle=Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0;
     if(typeof s.heatmapCircularShowTree!=='boolean')s.heatmapCircularShowTree=true;
-    s.heatmapCircularTreeWidth=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):48,8,90);
+    s.heatmapCircularTreeWidth=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):56,8,90);
     s.heatmapCircularColTreeSize=clamp(Number.isFinite(Number(s.heatmapCircularColTreeSize))?Number(s.heatmapCircularColTreeSize):60,20,160);
     s.heatmapCircularRowLabelSize=Number.isFinite(Number(s.heatmapCircularRowLabelSize))?Number(s.heatmapCircularRowLabelSize):9;
     s.heatmapCircularRowLabelGap=Number.isFinite(Number(s.heatmapCircularRowLabelGap))?Number(s.heatmapCircularRowLabelGap):8;
@@ -1944,6 +1944,8 @@
     }
     // v1.9.150：聚类树改为按合并层级等距分层，行树默认加深以看清每一级。
     if(!s.heatmapCircularV150){s.heatmapCircularV150=true;s.heatmapCircularTreeWidth=48;}
+    // v1.9.152：行树恢复“方形树弯曲”的圆弧画法，并加大中心留空/树深。
+    if(!s.heatmapCircularV152){s.heatmapCircularV152=true;s.heatmapCircularInnerRatio=34;s.heatmapCircularTreeWidth=56;}
     const p=SCI_HEATMAP_PALETTES[s.heatmapPalette]||SCI_HEATMAP_PALETTES.blueWhiteRed;
     if(s.heatmapPalette!=='custom'){
       s.heatmapLowColor=p.low;s.heatmapMidColor=p.mid;s.heatmapHighColor=p.high;s.heatmapDiagonalColor=p.diagonal;
@@ -2396,12 +2398,13 @@
     (function walk(node){
       if(!node)return{a:0,r:base};
       if(node.leaf){const i=index.get(node.label);return{a:Number.isFinite(angles[i])?angles[i]:0,r:base}}
-      const L=walk(node.left),R=walk(node.right),d=clamp(lvl(node),0,1),r=base+direction*d*extent,a=(L.a+R.a)/2;
-      // 直线分叉：两个子节点各用一根直线连到父节点，无圆弧、也不横跨整圆的弦。
-      const pL=pt(L.r,L.a),pR=pt(R.r,R.a),pP=pt(r,a);
-      out+=`<path d="M ${pL[0].toFixed(2)} ${pL[1].toFixed(2)} L ${pP[0].toFixed(2)} ${pP[1].toFixed(2)}"/>`
-        +`<path d="M ${pR[0].toFixed(2)} ${pR[1].toFixed(2)} L ${pP[0].toFixed(2)} ${pP[1].toFixed(2)}"/>`;
-      return{a,r};
+      const L=walk(node.left),R=walk(node.right),d=clamp(lvl(node),0,1),r=base+direction*d*extent;
+      let aL=L.a,aR=R.a,aLr=L.r,aRr=R.r;
+      if(aR<aL){const ta=aL;aL=aR;aR=ta;const tr=aLr;aLr=aRr;aRr=tr}
+      const p1=pt(aLr,aL),p2=pt(r,aL),p3=pt(r,aR),p4=pt(aRr,aR),large=(aR-aL)>180?1:0,rr=Math.abs(r).toFixed(2);
+      // 方形聚类树弯成环形：高度方向变半径，水平连接段变同心圆弧。
+      out+=`<path d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} L ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} A ${rr} ${rr} 0 ${large} 1 ${p3[0].toFixed(2)} ${p3[1].toFixed(2)} L ${p4[0].toFixed(2)} ${p4[1].toFixed(2)}"/>`;
+      return{a:(aL+aR)/2,r};
     })(tree);
     return out+'</g>';
   }
@@ -2433,16 +2436,13 @@
     })(tree);
     return out+'</g>';
   }
-  // 聚类树高度归一：按合并高度的“名次”等距分层（cladogram 风格），
-  // 并按可用像素高度自动量化层数，保证每层之间至少留出约 3px，不会糊成一片。
-  function dendroLevelFn(root,span){
+  // 聚类树高度归一：按合并高度的“名次”等距分层，每一层半径都不同，
+  // 这样弯成环形后是标准的“方形树弯曲”结果，不会把多层并成一个大圆弧。
+  function dendroLevelFn(root){
     const hs=[];
     (function walk(n){if(!n||n.leaf)return;hs.push(Number(n.height)||0);walk(n.left);walk(n.right)})(root);
     const uniq=[...new Set(hs)].sort((a,b)=>a-b);
-    const n=uniq.length;
-    const maxLevels=Math.max(4,Math.floor(Math.max(8,Number(span)||40)/3.4));
-    const levels=Math.max(1,Math.min(n,maxLevels));
-    const map=new Map(uniq.map((h,i)=>[h,levels<=1?1:(Math.min(levels,Math.floor(i*levels/n)+1)/levels)]));
+    const map=new Map(uniq.map((h,i)=>[h,(i+1)/Math.max(1,uniq.length)]));
     return n=>map.get(Number(n.height)||0)||0;
   }
   function circularHeatmapSvg(W,H,s,m){
@@ -2456,9 +2456,9 @@
     const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
     const showColLabels=s.heatmapCircularShowColLabels!==false;
     const showTree=s.heatmapCircularShowTree!==false;
-    const treeW=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):48,8,90);
+    const treeW=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):56,8,90);
     const colTreeSize=clamp(Number.isFinite(Number(s.heatmapCircularColTreeSize))?Number(s.heatmapCircularColTreeSize):60,20,160);
-    const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):30)/100,.05,.5);
+    const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):34)/100,.05,.5);
     const showRowTree=!!(showTree&&m.rowTree&&!m.rowTree.leaf);
     const showColTree=!!(showTree&&m.colTree&&!m.colTree.leaf);
     // 半径预留：最长的行列名按当前字号估算，再给列聚类树留出径向空间。
