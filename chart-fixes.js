@@ -2165,7 +2165,11 @@
   // scales anti-aliasing and sub-pixel rounding made branches appear broken.
   function dendrogramSvg(tree,order,positions,base,extent,orientation,color,width){
     if(!tree||!order.length)return'';
-    const index=new Map(order.map((x,i)=>[x,i]));
+    // 行名可能重复（同名特征/样品），按出现顺序分配行位置，避免叶子被指到错误的行
+    // 而出现悬空的半截枝。
+    const buckets=new Map();
+    order.forEach((x,i)=>{const k=String(x);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(i)});
+    const takePos=label=>{const b=buckets.get(String(label));const i=(b&&b.length)?b.shift():0;return positions[i]??positions[0]??0};
     // 合并高度按名次排序，并强制相邻层级至少隔开 stepPx 像素：既不合并层级
     // （不会出现只剩半截的枝），也不让多级竖线挤成一条粗线；最底层紧贴数据。
     const stepPx=4.5,span=Math.max(1,Math.abs(Number(extent)||1));
@@ -2180,10 +2184,16 @@
       normMap.set(h,v);prev=v;
     });
     if(prev>1)normMap.forEach((v,h)=>normMap.set(h,v/prev));
+    // 归一化后再留出 3px 内边距：距离为 0 的合并（完全相同的数据行）原本会贴在
+    // 矩阵边缘，横枝长度为 0，看起来像一截断掉的枝条。
+    const minIn=Math.min(.45,3/span);
+    let vmin=Infinity,vmax=-Infinity;normMap.forEach(v=>{vmin=Math.min(vmin,v);vmax=Math.max(vmax,v)});
+    if(vmax>vmin&&Number.isFinite(vmin))normMap.forEach((v,h)=>normMap.set(h,minIn+(1-minIn)*(v-vmin)/(vmax-vmin)));
+    else normMap.forEach((v,h)=>normMap.set(h,1));
     const levelNorm=h=>normMap.get(Number((Number(h)||0).toFixed(9)))??0;
     let out=`<g data-ssp-tree="1" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision">`;
     function walk(node){
-      if(node.leaf){const i=index.get(node.label);return{pos:positions[i],level:base};}
+      if(node.leaf){return{pos:takePos(node.label),level:base};}
       const L=walk(node.left),R=walk(node.right),d=clamp(levelNorm(node.height),0,1),level=base-d*extent;
       if(orientation==='top')out+=`<path d="M ${L.pos} ${L.level} V ${level} H ${R.pos} V ${R.level}"/>`;
       else out+=`<path d="M ${L.level} ${L.pos} H ${level} V ${R.pos} H ${R.level}"/>`;
