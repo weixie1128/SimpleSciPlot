@@ -2294,13 +2294,19 @@
   }
   heatColor=function patchedHeatColor(v,diagonal=false){const s=ensureHeatmapSciSettings();if(diagonal&&s.heatmapMode==='correlation')return s.heatmapDiagonalColor||s.heatmapHighColor;const m=heatmapModel();return heatColorScaled(v,m.min,m.center,m.max)};
   heatmapColorBar=function patchedHeatmapColorBar(W,H,model=null){
-    const s=ensureHeatmapSciSettings();if(!s.heatmapColorBar)return'';const m=model||heatmapModel(),x=s.legendX??W-58,y=s.legendY??54,horizontal=s.heatmapColorBarOrientation!=='vertical',steps=120,len=s.heatmapColorBarLength,th=s.heatmapColorBarThickness,fs=Math.max(8,Number(s.legendFontSize)-1),step=Math.max(.05,Number(s.heatmapColorBarStep)||.2);let out=`<g data-gobject="legend" data-gdrag="legend" class="chart-object draggable" transform="translate(${x} ${y})">`;
+    const s=ensureHeatmapSciSettings();if(!s.heatmapColorBar)return'';const m=model||heatmapModel(),x=s.legendX??W-58,y=s.legendY??54,horizontal=s.heatmapColorBarOrientation!=='vertical',steps=120,len=s.heatmapColorBarLength,th=s.heatmapColorBarThickness,fs=Math.max(8,Number(s.legendFontSize)-1),step=Math.max(.05,Number(s.heatmapColorBarStep)||.2);
+    // 刻度太多时自动放大步长，保证色阶数字不重叠（文字必须清晰可读）。
+    const tickCap=Math.max(2,Math.floor(horizontal?len/(fs*3.4):len/(fs+3)));
+    const tickCount=Math.floor((m.max-m.min)/step)+1;
+    const rawStep=(m.max-m.min)/Math.max(1,tickCap-1),mag=Math.pow(10,Math.floor(Math.log10(Math.abs(rawStep)||1))),unit=rawStep/mag;
+    const tickStep=tickCount>tickCap?(unit<=1?1:unit<=2?2:unit<=2.5?2.5:unit<=5?5:10)*mag:step;
+    let out=`<g data-gobject="legend" data-gdrag="legend" class="chart-object draggable" transform="translate(${x} ${y})">`;
     if(horizontal){
       for(let i=0;i<steps;i++){const t=i/(steps-1),v=m.min+(m.max-m.min)*t;out+=`<rect x="${i*len/steps}" y="0" width="${len/steps+.5}" height="${th}" fill="${heatColorScaled(v,m.min,m.center,m.max)}"/>`}
-      let ticks='';for(let v=m.min;v<=m.max+1e-9;v+=step){const t=clamp((v-m.min)/(m.max-m.min||1),0,1),lb=(+v.toFixed(3)).toString();ticks+=`<text x="${t*len}" y="${th+fs+3}" text-anchor="${t<.02?'start':t>.98?'end':'middle'}" font-size="${fs}" font-weight="${s.heatmapColorBarTextWeight}" fill="${s.heatmapColorBarTextColor}">${lb}</text>`}out+=`<rect width="${len}" height="${th}" fill="none" stroke="#50585c" stroke-width=".65"/>${ticks}`;
+      let ticks='';for(let v=m.min;v<=m.max+1e-9;v+=tickStep){const t=clamp((v-m.min)/(m.max-m.min||1),0,1),lb=(+v.toFixed(3)).toString();ticks+=`<text x="${t*len}" y="${th+fs+3}" text-anchor="${t<.02?'start':t>.98?'end':'middle'}" font-size="${fs}" font-weight="${s.heatmapColorBarTextWeight}" fill="${s.heatmapColorBarTextColor}">${lb}</text>`}out+=`<rect width="${len}" height="${th}" fill="none" stroke="#50585c" stroke-width=".65"/>${ticks}`;
     }else{
       for(let i=0;i<steps;i++){const t=i/(steps-1),v=m.max-(m.max-m.min)*t;out+=`<rect x="0" y="${i*len/steps}" width="${th}" height="${len/steps+.5}" fill="${heatColorScaled(v,m.min,m.center,m.max)}"/>`}
-      let ticks='';for(let v=m.min;v<=m.max+1e-9;v+=step){const t=clamp((v-m.min)/(m.max-m.min||1),0,1),lb=(+v.toFixed(3)).toString();ticks+=`<text x="${th+7}" y="${(1-t)*len+fs*.35}" font-size="${fs}" font-weight="${s.heatmapColorBarTextWeight}" fill="${s.heatmapColorBarTextColor}">${lb}</text>`}out+=`<rect width="${th}" height="${len}" fill="none" stroke="#50585c" stroke-width=".65"/>${ticks}`;
+      let ticks='';for(let v=m.min;v<=m.max+1e-9;v+=tickStep){const t=clamp((v-m.min)/(m.max-m.min||1),0,1),lb=(+v.toFixed(3)).toString();ticks+=`<text x="${th+7}" y="${(1-t)*len+fs*.35}" font-size="${fs}" font-weight="${s.heatmapColorBarTextWeight}" fill="${s.heatmapColorBarTextColor}">${lb}</text>`}out+=`<rect width="${th}" height="${len}" fill="none" stroke="#50585c" stroke-width=".65"/>${ticks}`;
     }
     return out+'</g>';
   };
@@ -2309,9 +2315,18 @@
     for(let i=1;i<=groups.length;i++){if(i===groups.length||groups[i]!==current){out.push({group:current,start,end:i-1});start=i;current=groups[i]}}
     return out;
   }
+  function countMergeLevels(tree){
+    const set=new Set();
+    (function walk(n){if(!n||n.leaf)return;const h=Number(n.height);if(Number.isFinite(h))set.add(h.toFixed(9));walk(n.left);walk(n.right)})(tree);
+    return set.size||1;
+  }
   function clusteredHeatmapSvg(W,H,s,m){
     const rows=m.rowLabels,cols=m.colLabels,showRowDen=s.heatmapShowDendrogram&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both')&&m.rowTree,showColDen=s.heatmapShowDendrogram&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both')&&m.colTree;
-    const rowDen=showRowDen?Number(s.heatmapRowDendrogramSize):0,colDen=showColDen?Number(s.heatmapColDendrogramSize):0;
+    // 行树宽度随合并层级数自动加宽（每层约 3.6px，最多占画布 26%），
+    // 避免层级多时末端枝条被压成贴着矩阵的“半截”小括号。
+    const rowDenRaw=showRowDen?Number(s.heatmapRowDendrogramSize):0;
+    const rowDen=showRowDen?Math.max(rowDenRaw,Math.min(Math.round(countMergeLevels(m.rowTree)*3.6),Math.round(W*.26))):0;
+    const colDen=showColDen?Number(s.heatmapColDendrogramSize):0;
     const leftBase=28,rowLabelEstimate=Math.max(...rows.map(x=>String(x).length),4)*Math.max(6,Number(s.heatmapYLabelSize))*.54;
     const rightLabelSpace=s.heatmapRowLabelSide==='right'?Math.min(260,Math.max(95,rowLabelEstimate+18)):18;
     const leftLabelSpace=s.heatmapRowLabelSide==='left'?Math.min(240,Math.max(90,rowLabelEstimate+18)):16;
