@@ -2181,7 +2181,7 @@
     });
     if(prev>1)normMap.forEach((v,h)=>normMap.set(h,v/prev));
     const levelNorm=h=>normMap.get(Number((Number(h)||0).toFixed(9)))??0;
-    let out=`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision">`;
+    let out=`<g data-ssp-tree="1" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision">`;
     function walk(node){
       if(node.leaf){const i=index.get(node.label);return{pos:positions[i],level:base};}
       const L=walk(node.left),R=walk(node.right),d=clamp(levelNorm(node.height),0,1),level=base-d*extent;
@@ -2714,6 +2714,9 @@
     const paths = [...group.querySelectorAll('path[d]')];
     if (!paths.length) return;
 
+    // 聚类树已在 dendrogramSvg 内按名次+最小间隔排好，这里不再二次重映射
+    // （二次映射会造成半边枝条被压掉、列树与矩阵之间出现大空隙）。
+    if (group.hasAttribute && group.hasAttribute('data-ssp-tree')) return;
     const firstD = paths[0].getAttribute('d') || '';
     const isTop = TOP_RE.test(firstD);
     const isLeft = !isTop && LEFT_RE.test(firstD);
