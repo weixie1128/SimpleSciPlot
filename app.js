@@ -4952,7 +4952,7 @@ async function importPalette(file){try{var obj=JSON.parse(await readAsText(file)
 function applyHexString(txt){if(!txt||!txt.trim())return;var m=txt.match(/#[0-9a-fA-F]{3,8}/g)||[];var colors=m.map(function(h){h=h.toLowerCase();return h.length===4?'#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]:h});
   if(colors.length<2){toast('没识别到颜色，示例：#7B95C6,#49C2D9');return}
   state.chart.palette=colors;ensurePalette(chartGroups().length);rememberPalette(colors);renderProperties();renderChart();toast('已应用 '+colors.length+' 个颜色')}
-function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))}),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame),breakAxis:!!state.chart.breakAxis,annotations:deep(state.chart.annotations),pieLabelPos:deep(state.chart.pieLabelPos),pieOutLabelPos:deep(state.chart.pieOutLabelPos)};
+function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))}),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame),annotations:deep(state.chart.annotations),pieLabelPos:deep(state.chart.pieLabelPos),pieOutLabelPos:deep(state.chart.pieOutLabelPos)};
   download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'SimpleSciPlot_图参数.json');toast('图参数已导出（风格类设置，不含数据）')}
 async function importStyle(file){try{var obj=JSON.parse(await readAsText(file));
     if(obj.protocol==='sp1'||(obj.meta&&obj.meta.chartType&&obj.colors&&Array.isArray(obj.colors.series))){
@@ -4962,8 +4962,7 @@ async function importStyle(file){try{var obj=JSON.parse(await readAsText(file));
     Object.assign(state.chart.settings,obj.settings);if(Array.isArray(obj.palette)&&obj.palette.length){state.chart.palette=obj.palette;ensurePalette(chartGroups().length)}
     if(obj.seriesStyles&&typeof obj.seriesStyles==='object'){if(!state.chart.seriesStyles)state.chart.seriesStyles={};Object.assign(state.chart.seriesStyles,obj.seriesStyles)}
     if(obj.legend)Object.assign(state.chart.legend,obj.legend);if(obj.legendFrame)Object.assign(state.chart.legendFrame,obj.legendFrame);
-    // v1.9.163：断轴、标注、饼图标签位置也属于图片参数，随文件一起恢复。
-    if(typeof obj.breakAxis==='boolean')state.chart.breakAxis=obj.breakAxis;
+    // v1.9.163：标注、饼图标签位置属于图片参数，随文件一起恢复；断轴属于数据相关设置，不写入参数文件。
     if(obj.annotations!==undefined)state.chart.annotations=JSON.parse(JSON.stringify(obj.annotations||[]));
     if(obj.pieLabelPos&&typeof obj.pieLabelPos==='object')state.chart.pieLabelPos=JSON.parse(JSON.stringify(obj.pieLabelPos));
     if(obj.pieOutLabelPos&&typeof obj.pieOutLabelPos==='object')state.chart.pieOutLabelPos=JSON.parse(JSON.stringify(obj.pieOutLabelPos));
