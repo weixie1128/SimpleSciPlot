@@ -1985,9 +1985,8 @@
           gCheck('heatmapCircularShowColLabels','在缺口内显示每个环的名称'),
           gRange('heatmapCircularColLabelSize','字号',5,16,.5),
           gRange('heatmapCircularColLabelAngle','缺口中心角度',-180,180,1),
-          gRange('heatmapCircularColLabelSpan','缺口大小（开角）',10,200,1),
-          gRange('heatmapCircularColLabelGap','环标签径向偏移',0,30,1)
-        ])+`<div class="hint">环形布局是把方形聚类热图弯成圆弧：行（Feature）沿圆周排成扇区，列（Sample）变成由内到外的同心环，右侧留出缺口扇面。列聚类树画在缺口里、叶点与各环半径对齐，环标签就贴在同一个叶点上，树向缺口下侧生长、标签向上侧排开，两者严格对齐；两棵树的分支高度按合并层级等距分布，所以每一级、每一条线都能看清。「行聚类树深度 / 列聚类树高度」分别控制两棵树的大小。切换到环形时会把「仅行聚类」自动补成「行 + 列聚类」。</div>`;
+          gRange('heatmapCircularColLabelSpan','缺口大小（开角）',10,200,1)
+        ])+`<div class="hint">环形布局是把方形聚类热图弯成圆弧：行（Feature）沿圆周排成扇区，列（Sample）变成由内到外的同心环，右侧留出缺口扇面。中心行树用直线分叉（每根分支都是直线，不用圆弧、也不会横穿中心的单根长线）；缺口里的列树用直角折线生长、叶片对应各环半径；列标签按环半径沿切向竖排，与列树分开。两棵树的层高按合并层级等距分布，每一级都看得清。「行聚类树深度 / 列聚类树高度」分别控制两棵树的大小。切换到环形时会把「仅行聚类」自动补成「行 + 列聚类」。</div>`;
       }
       // v1.9.106：热图属性面板按图层 id 拆成 5 个独立面板
       if(id==='heatmap-algorithm'){
@@ -2397,12 +2396,12 @@
     (function walk(node){
       if(!node)return{a:0,r:base};
       if(node.leaf){const i=index.get(node.label);return{a:Number.isFinite(angles[i])?angles[i]:0,r:base}}
-      const L=walk(node.left),R=walk(node.right),d=clamp(lvl(node),0,1),r=base+direction*d*extent;
-      let aL=L.a,aR=R.a,aLr=L.r,aRr=R.r;
-      if(aR<aL){const ta=aL;aL=aR;aR=ta;const tr=aLr;aLr=aRr;aRr=tr}
-      const p1=pt(aLr,aL),p2=pt(r,aL),p3=pt(r,aR),p4=pt(aRr,aR),large=(aR-aL)>180?1:0,rr=Math.abs(r).toFixed(2);
-      out+=`<path d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} L ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} A ${rr} ${rr} 0 ${large} 1 ${p3[0].toFixed(2)} ${p3[1].toFixed(2)} L ${p4[0].toFixed(2)} ${p4[1].toFixed(2)}"/>`;
-      return{a:(aL+aR)/2,r};
+      const L=walk(node.left),R=walk(node.right),d=clamp(lvl(node),0,1),r=base+direction*d*extent,a=(L.a+R.a)/2;
+      // 直线分叉：两个子节点各用一根直线连到父节点，无圆弧、也不横跨整圆的弦。
+      const pL=pt(L.r,L.a),pR=pt(R.r,R.a),pP=pt(r,a);
+      out+=`<path d="M ${pL[0].toFixed(2)} ${pL[1].toFixed(2)} L ${pP[0].toFixed(2)} ${pP[1].toFixed(2)}"/>`
+        +`<path d="M ${pR[0].toFixed(2)} ${pR[1].toFixed(2)} L ${pP[0].toFixed(2)} ${pP[1].toFixed(2)}"/>`;
+      return{a,r};
     })(tree);
     return out+'</g>';
   }
@@ -2452,7 +2451,6 @@
     const rowLabelSize=Math.max(4.5,Number(s.heatmapCircularRowLabelSize)||9);
     const colLabelSize=Math.max(4.5,Number(s.heatmapCircularColLabelSize)||8);
     const rowLabelGap=Math.max(0,Number(s.heatmapCircularRowLabelGap)||0);
-    const colLabelGap=Math.max(0,Number(s.heatmapCircularColLabelGap)||0);
     // 缺口扇面：列聚类树和环标签都放在这个空白扇面里，行扇区只铺满其余角度。
     const gapCenter=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-18;
     const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
@@ -2476,13 +2474,11 @@
     const gapCenterR=gapCenter+rotation;
     const startDeg=gapCenterR+gapAngle/2;
     const sector=arcSpan/nR,gapPx=Math.max(0,Number(s.heatmapCellGap)||0);
-    // 缺口几何：环标签锁在各自圆环的半径上，从缺口上沿沿切向伸入缺口；
-    // 列聚类树放在缺口外缘并沿缺口角度展开，这样两棵树都能看清。
+    // 缺口几何：列聚类树在缺口上半部用直角折线生长（叶片按环半径排），
+    // 列标签在缺口中心方向、环外侧竖排成一列，互不叠字。
     const gapStart=gapCenterR-gapAngle/2;
-    const colLabelAngle=gapStart+gapAngle*.46;
-    const colLabelFs=Math.max(4.5,Math.min(colLabelSize,Math.max(5,ringW*1.15)));
-    const colLabelR=cols.map((_,j)=>r0+(j+.5)*ringW+colLabelGap);
-    const colTreeAngle=gapStart+gapAngle*.46;
+    const colLeafR=cols.map((_,j)=>r0+(j+.5)*ringW);
+    const colTreeAngle=gapStart+gapAngle*.12;
     const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&nR<=36&&nC<=10);
     const valueFs=Math.min(Number(s.heatmapValueSize)||10,Math.max(0,ringW*.68));
     let body='';
@@ -2507,9 +2503,9 @@
       const angles=rows.map((_,i)=>startDeg+(i+.5)*sector);
       body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularDendrogramSvg(cx,cy,m.rowTree,rows,angles,r0-1,-1,rowTreeW,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     }
-    // 列聚类树：画在缺口内，叶片按环半径排开，枝条笔直展开。
+    // 列聚类树：叶片按环半径排开，在缺口上半部用直角折线向缺口内生长。
     if(showColTree){
-      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularColumnTreeSvg(cx,cy,m.colTree,cols,colLabelR,colTreeAngle,colTreeSize,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularColumnTreeSvg(cx,cy,m.colTree,cols,colLeafR,colTreeAngle,colTreeSize,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     }
     // 外圈行标签（径向排布）
     const rowBase=R+rowLabelGap;
@@ -2518,15 +2514,18 @@
       const x=cx+rowBase*Math.cos(a*Math.PI/180),y=cy+rowBase*Math.sin(a*Math.PI/180);
       body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${rowLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(rv)}</text>`;
     });
-    // 环标签（列）：与列聚类树的叶点共用同一半径，标签向缺口上侧伸、树向下侧长，
-    // 每个标签都紧挨自己那一圈对应的叶子；过长时自动收缩字号。
+    // 列标签：每个标签对应一圈环的半径，沿切向竖排（参考图右侧那种竖列），
+    // 与缺口上半部的列树分开；过长时自动缩字号，避免越过缺口。
     if(showColLabels){
-      const pose=circularTangentPose(colLabelAngle,-1),gapRad=Math.max(.05,gapAngle*Math.PI/180*.42);
+      const colLabelAngle=gapStart+gapAngle*.85;
+      const pose=circularTangentPose(colLabelAngle,-1);
+      const gapRad=Math.max(.05,gapAngle*Math.PI/180*.35);
+      const fsMax=Math.max(4.5,Math.min(colLabelSize,Math.max(5,ringW*1.05)));
       const cosA=Math.cos(colLabelAngle*Math.PI/180),sinA=Math.sin(colLabelAngle*Math.PI/180);
       cols.forEach((cv,j)=>{
-        const r=colLabelR[j];
+        const r=colLeafR[j];
         const estW=[...String(cv)].reduce((w,ch)=>w+(/[\u4e00-\u9fff]/.test(ch)?1:.58),0);
-        const fs=Math.max(4.5,Math.min(colLabelFs,Math.max(10,(r-3)*gapRad)/Math.max(1,estW)));
+        const fs=Math.max(4.5,Math.min(fsMax,Math.max(10,(r-3)*gapRad)/Math.max(1,estW)));
         const x=cx+r*cosA,y=cy+r*sinA;
         body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${fs.toFixed(2)}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" stroke="${s.background||'#ffffff'}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${esc(cv)}</text>`;
       });
