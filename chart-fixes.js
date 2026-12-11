@@ -2023,7 +2023,7 @@
               gSelect('heatmapDistance','距离',[['euclidean','Euclidean（聚类热图推荐）'],['correlation','Correlation distance'],['manhattan','Manhattan']]),
               gSelect('heatmapLinkage','Linkage',[['ward','Ward（推荐；使用 Euclidean）'],['average','Average'],['complete','Complete'],['single','Single']]),
               gCheck('heatmapShowDendrogram','显示聚类树'),
-              gRange('heatmapRowDendrogramSize','行聚类树宽度',45,180,2),
+              gRange('heatmapRowDendrogramSize','行聚类树宽度',45,300,2),
               gRange('heatmapColDendrogramSize','列聚类树高度',20,100,2),
               gRange('heatmapDendrogramLineWidth','树线粗细',.35,2,.05),
               gColor('heatmapDendrogramColor','树线颜色')
@@ -2315,17 +2315,9 @@
     for(let i=1;i<=groups.length;i++){if(i===groups.length||groups[i]!==current){out.push({group:current,start,end:i-1});start=i;current=groups[i]}}
     return out;
   }
-  function countMergeLevels(tree){
-    const set=new Set();
-    (function walk(n){if(!n||n.leaf)return;const h=Number(n.height);if(Number.isFinite(h))set.add(h.toFixed(9));walk(n.left);walk(n.right)})(tree);
-    return set.size||1;
-  }
   function clusteredHeatmapSvg(W,H,s,m){
     const rows=m.rowLabels,cols=m.colLabels,showRowDen=s.heatmapShowDendrogram&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both')&&m.rowTree,showColDen=s.heatmapShowDendrogram&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both')&&m.colTree;
-    // 行树宽度随合并层级数自动加宽（每层约 3.6px，最多占画布 26%），
-    // 避免层级多时末端枝条被压成贴着矩阵的“半截”小括号。
-    const rowDenRaw=showRowDen?Number(s.heatmapRowDendrogramSize):0;
-    const rowDen=showRowDen?Math.max(rowDenRaw,Math.min(Math.round(countMergeLevels(m.rowTree)*3.6),Math.round(W*.26))):0;
+    const rowDen=showRowDen?Number(s.heatmapRowDendrogramSize):0;
     const colDen=showColDen?Number(s.heatmapColDendrogramSize):0;
     const leftBase=28,rowLabelEstimate=Math.max(...rows.map(x=>String(x).length),4)*Math.max(6,Number(s.heatmapYLabelSize))*.54;
     const rightLabelSpace=s.heatmapRowLabelSide==='right'?Math.min(260,Math.max(95,rowLabelEstimate+18)):18;
