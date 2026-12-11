@@ -1785,11 +1785,6 @@
       stops:[[0,'#2166AC'],[.5,'#F7F7F7'],[1,'#B2182B']],
       low:'#2166AC',mid:'#F7F7F7',high:'#B2182B',diagonal:'#8B0000'
     },
-    blueWhiteRedSoft: {
-      name:'Blue – White – Red（柔和五段·图4同款）',
-      stops:[[0,'#2166AC'],[.25,'#92C5DE'],[.5,'#F7F7F7'],[.75,'#F4A582'],[1,'#B2182B']],
-      low:'#2166AC',mid:'#F7F7F7',high:'#B2182B',diagonal:'#8B0000'
-    },
     blueWhiteOrange: {
       name:'Blue – White – Orange（色盲友好）',
       stops:[[0,'#2C7BB6'],[.25,'#ABD9E9'],[.5,'#F7F7F7'],[.75,'#FDAE61'],[1,'#D95F02']],
@@ -2171,19 +2166,21 @@
   function dendrogramSvg(tree,order,positions,base,extent,orientation,color,width){
     if(!tree||!order.length)return'';
     const index=new Map(order.map((x,i)=>[x,i]));
-    // 合并高度按“名次”等距分层：相同高度的合并落在同一层，相邻层级之间
-    // 至少有固定间隔，避免多级竖线挤在一起看起来像一条粗线。
+    // 合并高度按名次排序，并强制相邻层级至少隔开 stepPx 像素：既不合并层级
+    // （不会出现只剩半截的枝），也不让多级竖线挤成一条粗线；最底层紧贴数据。
+    const stepPx=4.5,span=Math.max(1,Math.abs(Number(extent)||1));
     const heights=[];
     (function collectHeights(n){if(!n||n.leaf)return;heights.push(Number(n.height)||0);collectHeights(n.left);collectHeights(n.right)})(tree);
     const uniqHeights=[...new Set(heights.map(h=>Number(h.toFixed(9))))].sort((a,b)=>a-b);
-    // 合并层级按“名次”量化到有限的几档（每档约 6px），相邻层级之间留出
-    // 清楚的空隙；接近同高度的合并落在同一档，避免竖线挤在一起像一条粗线。
-    const levelSlots=Math.max(5,Math.min(20,Math.round(extent/8)));
-    const levelRank=new Map(uniqHeights.map((h,k)=>[h,uniqHeights.length>1?k/(uniqHeights.length-1):1]));
-    const levelNorm=h=>{
-      const r=levelRank.get(Number((Number(h)||0).toFixed(9)))??0;
-      return Math.round(r*(levelSlots-1))/(levelSlots-1);
-    };
+    const minD=Math.min(.35,stepPx/span),nH=uniqHeights.length;
+    const normMap=new Map();let prev=-Infinity;
+    uniqHeights.forEach((h,k)=>{
+      const raw=nH>1?k/(nH-1):1;
+      const v=k===0?0:Math.max(raw,prev+minD);
+      normMap.set(h,v);prev=v;
+    });
+    if(prev>1)normMap.forEach((v,h)=>normMap.set(h,v/prev));
+    const levelNorm=h=>normMap.get(Number((Number(h)||0).toFixed(9)))??0;
     let out=`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision">`;
     function walk(node){
       if(node.leaf){const i=index.get(node.label);return{pos:positions[i],level:base};}
@@ -2335,8 +2332,8 @@
       m.colGroups.forEach((g,j)=>{body+=`<rect x="${x0+j*cellW}" y="${barY}" width="${cellW+.15}" height="${annotationH}" fill="${gmap.get(g)}"/>`});
       if(s.heatmapShowGroupNames&&!showColDen){groupRuns(m.colGroups).forEach(run=>{const center=x0+(run.start+run.end+1)*cellW/2,w=(run.end-run.start+1)*cellW,fs=Math.min(Number(s.heatmapGroupLabelSize),Math.max(6.5,w/(String(run.group).length*.62+1))),fill=s.heatmapGroupLabelColorMode==='custom'?s.heatmapGroupLabelColor:gmap.get(run.group);body+=`<text x="${center}" y="${barY-4}" text-anchor="middle" font-size="${fs}" font-weight="${s.heatmapGroupLabelWeight}" fill="${fill}">${esc(run.group)}</text>`})}
     }
-    if(showColDen){const treeBase=y0-annotationH-5;body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,treeBase,Math.max(10,colDen),'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`}
-    if(showRowDen)body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-6,Math.max(20,rowDen-8),'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+    if(showColDen){const treeBase=y0-annotationH-1;body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,treeBase,Math.max(10,colDen),'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`}
+    if(showRowDen)body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-1,Math.max(20,rowDen-8),'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     rows.forEach((v,i)=>{
       const y=yCenters[i]+yLabelSize*.34,labelX=s.heatmapRowLabelSide==='right'?x0+heatW+8:x0-8,anchor=s.heatmapRowLabelSide==='right'?'start':'end';
       body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${yLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
@@ -2502,8 +2499,9 @@
     const showRowTree=!!(showTree&&m.rowTree&&!m.rowTree.leaf);
     const showColTree=!!(showTree&&m.colTree&&!m.colTree.leaf);
     // 半径预留：外圈只需要给行标签留径向空间；列树在中心留空内，不占外圈。
+    // 外圈预留按最长行名估算（不裁切文字），上限 180px，避免个别超长名把整图压小。
     const maxRowLen=Math.max(3,...rows.map(v=>String(v).length));
-    const labelReserve=clamp(maxRowLen*rowLabelSize*.62+12,16,190);
+    const labelReserve=clamp(maxRowLen*rowLabelSize*.58+14,16,180);
     const R=Math.max(52,Math.min(W/2-labelReserve-10,H/2-labelReserve-28));
     const cx=W/2,cy=H/2+6;
     const r0=R*innerRatio,rowTreeW=showRowTree?Math.min(treeW,Math.max(0,r0-12)):0;
