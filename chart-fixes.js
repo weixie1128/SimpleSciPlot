@@ -1917,8 +1917,8 @@
     s.heatmapCircularRowLabelGap=Number.isFinite(Number(s.heatmapCircularRowLabelGap))?Number(s.heatmapCircularRowLabelGap):8;
     if(typeof s.heatmapCircularShowColLabels!=='boolean')s.heatmapCircularShowColLabels=true;
     s.heatmapCircularColLabelSize=Number.isFinite(Number(s.heatmapCircularColLabelSize))?Number(s.heatmapCircularColLabelSize):8;
-    s.heatmapCircularColLabelAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-18;
-    s.heatmapCircularColLabelSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
+    s.heatmapCircularColLabelAngle=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):270;
+    s.heatmapCircularColLabelSpan=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):90,10,200);
     s.heatmapCircularColLabelGap=Number.isFinite(Number(s.heatmapCircularColLabelGap))?Number(s.heatmapCircularColLabelGap):0;
     // v1.9.147：旧版环形布局是首尾相连的整圆、标签压在行标签上；升级后一次性
     // 迁移为“右侧留缺口”的圆弧布局，并加大中心留空让行聚类树更清楚。
@@ -1946,6 +1946,15 @@
     if(!s.heatmapCircularV150){s.heatmapCircularV150=true;s.heatmapCircularTreeWidth=48;}
     // v1.9.152：行树恢复“方形树弯曲”的圆弧画法，并加大中心留空/树深。
     if(!s.heatmapCircularV152){s.heatmapCircularV152=true;s.heatmapCircularInnerRatio=34;s.heatmapCircularTreeWidth=56;}
+    // v1.9.153：缺口下沿固定竖直向下（90°），列树挂到缺口下方。
+    if(!s.heatmapCircularV153){s.heatmapCircularV153=true;s.heatmapCircularColLabelAngle=54;}
+    // v1.9.154：缺口一条边在 12 点钟，列树画在另一条缺口线上（照参考图）。
+    if(!s.heatmapCircularV154){s.heatmapCircularV154=true;s.heatmapCircularColLabelAngle=306;}
+    // v1.9.155：缺口以 12 点钟为中心（234°–306°），列树在右侧缺口线外侧，叶片顺序直接取自聚类树。
+    if(!s.heatmapCircularV155){s.heatmapCircularV155=true;s.heatmapCircularColLabelAngle=270;}
+    // v1.9.156：缺口起点边固定在 12 点钟竖直方向（270°），缺口张开到 3 点钟；
+    // 样品名贴着竖边逐环对齐，终点边接直角矩形列聚类树。
+    if(!s.heatmapCircularV156){s.heatmapCircularV156=true;s.heatmapCircularColLabelAngle=270;s.heatmapCircularColLabelSpan=90;}
     const p=SCI_HEATMAP_PALETTES[s.heatmapPalette]||SCI_HEATMAP_PALETTES.blueWhiteRed;
     if(s.heatmapPalette!=='custom'){
       s.heatmapLowColor=p.low;s.heatmapMidColor=p.mid;s.heatmapHighColor=p.high;s.heatmapDiagonalColor=p.diagonal;
@@ -1986,7 +1995,7 @@
         ])+gallerySection('缺口与环标签（列）',[
           gCheck('heatmapCircularShowColLabels','在缺口内显示每个环的名称'),
           gRange('heatmapCircularColLabelSize','字号',5,16,.5),
-          gRange('heatmapCircularColLabelAngle','缺口中心角度',-180,180,1),
+          gRange('heatmapCircularColLabelAngle','缺口起点角度（270=12点）',0,360,5),
           gRange('heatmapCircularColLabelSpan','缺口大小（开角）',10,200,1)
         ])+`<div class="hint">环形布局是把方形聚类热图弯成圆弧：行（Feature）沿圆周排成扇区，列（Sample）变成由内到外的同心环，右侧留出缺口扇面。中心行树用直线分叉（每根分支都是直线，不用圆弧、也不会横穿中心的单根长线）；缺口里的列树用直角折线生长、叶片对应各环半径；列标签按环半径沿切向竖排，与列树分开。两棵树的层高按合并层级等距分布，每一级都看得清。「行聚类树深度 / 列聚类树高度」分别控制两棵树的大小。切换到环形时会把「仅行聚类」自动补成「行 + 列聚类」。</div>`;
       }
@@ -2442,8 +2451,28 @@
     const hs=[];
     (function walk(n){if(!n||n.leaf)return;hs.push(Number(n.height)||0);walk(n.left);walk(n.right)})(root);
     const uniq=[...new Set(hs)].sort((a,b)=>a-b);
-    const map=new Map(uniq.map((h,i)=>[h,(i+1)/Math.max(1,uniq.length)]));
+    const map=new Map(uniq.map((h,i)=>[h,Math.pow((i+1)/Math.max(1,uniq.length),1.35)]));
     return n=>map.get(Number(n.height)||0)||0;
+  }
+  // 直角矩形树：叶片沿 edgeDeg 半径方向按环半径排开，枝条沿 growDeg 方向
+  // 笔直生长（与 edgeDeg 垂直），因此每条枝都是横平竖直的折线。
+  function radialRectTreeSvg(cx,cy,tree,order,radii,edgeDeg,growDeg,size,color,width){
+    if(!tree||!order||!order.length)return'';
+    const index=new Map(order.map((x,i)=>[x,i]));
+    const lvl=dendroLevelFn(tree);
+    const a=edgeDeg*Math.PI/180,g=growDeg*Math.PI/180;
+    const ux=Math.cos(a),uy=Math.sin(a),vx=Math.cos(g),vy=Math.sin(g);
+    const pt=(r,h)=>[cx+ux*r+vx*h,cy+uy*r+vy*h];
+    let out='';
+    (function walk(node){
+      if(!node)return{r:radii[0]||0,h:0};
+      if(node.leaf){const i=index.get(node.label);return{r:Number.isFinite(radii[i])?radii[i]:(radii[0]||0),h:0}}
+      const L=walk(node.left),R=walk(node.right),d=clamp(lvl(node),0,1),h=d*size;
+      const p1=pt(L.r,L.h),p2=pt(L.r,h),p3=pt(R.r,h),p4=pt(R.r,R.h);
+      out+=`<path d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} L ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} L ${p3[0].toFixed(2)} ${p3[1].toFixed(2)} L ${p4[0].toFixed(2)} ${p4[1].toFixed(2)}"/>`;
+      return{r:(L.r+R.r)/2,h};
+    })(tree);
+    return `<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="miter" stroke-linecap="butt" vector-effect="non-scaling-stroke">${out}</g>`;
   }
   function circularHeatmapSvg(W,H,s,m){
     const rows=m.rowLabels||[],cols=m.colLabels||[],nR=rows.length,nC=cols.length;
@@ -2451,9 +2480,10 @@
     const rowLabelSize=Math.max(4.5,Number(s.heatmapCircularRowLabelSize)||9);
     const colLabelSize=Math.max(4.5,Number(s.heatmapCircularColLabelSize)||8);
     const rowLabelGap=Math.max(0,Number(s.heatmapCircularRowLabelGap)||0);
-    // 缺口扇面：列聚类树和环标签都放在这个空白扇面里，行扇区只铺满其余角度。
-    const gapCenter=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):-18;
-    const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):72,10,200);
+    // 缺口扇面：缺口起点边固定在 12 点钟（270°，竖直），行扇区铺满其余角度。
+    // 样品名贴着这条竖边，列聚类树接在缺口的终点边上。
+    const gapStart=Number.isFinite(Number(s.heatmapCircularColLabelAngle))?Number(s.heatmapCircularColLabelAngle):270;
+    const gapAngle=clamp(Number.isFinite(Number(s.heatmapCircularColLabelSpan))?Number(s.heatmapCircularColLabelSpan):90,10,200);
     const showColLabels=s.heatmapCircularShowColLabels!==false;
     const showTree=s.heatmapCircularShowTree!==false;
     const treeW=clamp(Number.isFinite(Number(s.heatmapCircularTreeWidth))?Number(s.heatmapCircularTreeWidth):56,8,90);
@@ -2471,14 +2501,11 @@
     const arcSpan=360-gapAngle;
     // 起始旋转同时带动热图圆弧和缺口，保证缺口、标签、聚类树始终对齐。
     const rotation=Number.isFinite(Number(s.heatmapCircularStartAngle))?Number(s.heatmapCircularStartAngle):0;
-    const gapCenterR=gapCenter+rotation;
-    const startDeg=gapCenterR+gapAngle/2;
+    const gapStartDeg=gapStart+rotation,gapEndDeg=gapStart+rotation+gapAngle;
+    const startDeg=gapEndDeg;
     const sector=arcSpan/nR,gapPx=Math.max(0,Number(s.heatmapCellGap)||0);
-    // 缺口几何：列聚类树在缺口上半部用直角折线生长（叶片按环半径排），
-    // 列标签在缺口中心方向、环外侧竖排成一列，互不叠字。
-    const gapStart=gapCenterR-gapAngle/2;
+    // 缺口终点边：列聚类树的叶片就排在这条半径上，枝条垂直它向缺口内生长。
     const colLeafR=cols.map((_,j)=>r0+(j+.5)*ringW);
-    const colTreeAngle=gapStart+gapAngle*.12;
     const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&nR<=36&&nC<=10);
     const valueFs=Math.min(Number(s.heatmapValueSize)||10,Math.max(0,ringW*.68));
     let body='';
@@ -2503,9 +2530,11 @@
       const angles=rows.map((_,i)=>startDeg+(i+.5)*sector);
       body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularDendrogramSvg(cx,cy,m.rowTree,rows,angles,r0-1,-1,rowTreeW,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     }
-    // 列聚类树：叶片按环半径排开，在缺口上半部用直角折线向缺口内生长。
+    // 列聚类树：接在缺口终点边（默认 3 点钟方向）上，叶片沿半径排开，
+    // 枝条垂直缺口边向缺口内生长，全程横平竖直（黑色直角折线矩形树）。
     if(showColTree){
-      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${circularColumnTreeSvg(cx,cy,m.colTree,cols,colLeafR,colTreeAngle,colTreeSize,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
+      const treeH=Math.min(colTreeSize,R*.55);
+      body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${radialRectTreeSvg(cx,cy,m.colTree,cols,colLeafR,gapEndDeg,gapEndDeg-90,treeH,s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     }
     // 外圈行标签（径向排布）
     const rowBase=R+rowLabelGap;
@@ -2514,20 +2543,17 @@
       const x=cx+rowBase*Math.cos(a*Math.PI/180),y=cy+rowBase*Math.sin(a*Math.PI/180);
       body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${rowLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(rv)}</text>`;
     });
-    // 列标签：每个标签对应一圈环的半径，沿切向竖排（参考图右侧那种竖列），
-    // 与缺口上半部的列树分开；过长时自动缩字号，避免越过缺口。
+    // 样品名：贴着缺口起点（12 点钟）的竖直边右侧横向书写，沿半径逐环排成一列，
+    // 每环一个，与环内数据一一对应。
     if(showColLabels){
-      const colLabelAngle=gapStart+gapAngle*.85;
-      const pose=circularTangentPose(colLabelAngle,-1);
-      const gapRad=Math.max(.05,gapAngle*Math.PI/180*.35);
-      const fsMax=Math.max(4.5,Math.min(colLabelSize,Math.max(5,ringW*1.05)));
-      const cosA=Math.cos(colLabelAngle*Math.PI/180),sinA=Math.sin(colLabelAngle*Math.PI/180);
+      const rlRad=Math.PI/180;
+      const ux=Math.cos(gapStartDeg*rlRad),uy=Math.sin(gapStartDeg*rlRad);
+      const wx=-uy,wy=ux;
+      const fs=Math.max(4,Math.min(colLabelSize,ringW*.92));
+      const off=Math.max(3,fs*.45);
       cols.forEach((cv,j)=>{
-        const r=colLeafR[j];
-        const estW=[...String(cv)].reduce((w,ch)=>w+(/[\u4e00-\u9fff]/.test(ch)?1:.58),0);
-        const fs=Math.max(4.5,Math.min(fsMax,Math.max(10,(r-3)*gapRad)/Math.max(1,estW)));
-        const x=cx+r*cosA,y=cy+r*sinA;
-        body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${fs.toFixed(2)}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" stroke="${s.background||'#ffffff'}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${esc(cv)}</text>`;
+        const r=colLeafR[j],ax=cx+ux*r+wx*off,ay=cy+uy*r+wy*off;
+        body+=`<text x="${ax.toFixed(2)}" y="${(ay+fs*.34).toFixed(2)}" text-anchor="start" font-size="${fs.toFixed(2)}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}">${esc(cv)}</text>`;
       });
     }
     return `<g data-gobject="heatmap-cells" data-circular-heatmap="1" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
