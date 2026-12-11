@@ -417,7 +417,7 @@ const defaultGallerySettings = {
   radarLabelColor:'#000000',radarLabelWeight:400,radarTickLabelColor:'#20262b',radarTickLabelWeight:400,
   heatmapValueWeight:400,heatmapValueColorMode:'auto',heatmapValueColor:'#222222',heatmapStarWeight:'auto',heatmapStarColorMode:'auto',heatmapStarColor:'#333333',heatmapStarNoteColor:'#666666',heatmapStarNoteWeight:400,heatmapColorBarTextColor:'#000000',heatmapColorBarTextWeight:400,heatmapGroupLabelSize:10,heatmapGroupLabelWeight:600,heatmapGroupLabelColorMode:'series',heatmapGroupLabelColor:'#333333',
   // v1.9.168 桑基图：节点宽度/间距、连线配色与透明度、标签与层标题
-  sankeyNodeWidth:16,sankeyNodePadding:16,sankeyCurvature:.5,sankeyLinkOpacity:.45,sankeyLinkColorMode:'gradient',sankeyLinkColor:'#8fa3ad',
+  sankeyNodeWidth:16,sankeyNodePadding:16,sankeyCurvature:.5,sankeyLinkOpacity:.35,sankeyLinkColorMode:'source',sankeyLinkColor:'#8fa3ad',sankeyNodeOrder:'input',
   sankeyNodeFillMode:'layer',sankeyNodeColor:'#4f9c86',sankeyNodeBorderWidth:0,sankeyNodeBorderColor:'#ffffff',
   sankeyShowNodeName:true,sankeyShowNodeValue:false,sankeyNodeValueMode:'value',sankeyNodeNameSize:12,sankeyNodeNameWeight:600,sankeyNodeNameColor:'#20262b',
   sankeyNodeValueSize:10,sankeyNodeValueWeight:400,sankeyNodeValueColor:'#5f6d75',
@@ -2792,12 +2792,13 @@ function gallerySpecificPropertyHtml(type,id){
   if(id==='sankey-layout')return gallerySection('分层布局',[
     gRange('sankeyNodeWidth','节点宽度',6,48,1),
     gRange('sankeyNodePadding','节点间距',2,48,1),
+    gSelect('sankeyNodeOrder','节点顺序',[['input','按数据顺序'],['auto','自动减少交叉']]),
     gCheck('sankeyShowLayerTitles','显示层标题'),
     gText('sankeyLayerTitles','层标题（逗号分隔，可留空）'),
     gRange('sankeyLayerTitleSize','层标题字号',8,24,1),
     gSelect('sankeyLayerTitleWeight','层标题字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
     gColor('sankeyLayerTitleColor','层标题颜色')
-  ])+`<div class="hint">每行一条「Source → Target」。Layer 留空时按连接关系自动分层；需要固定顺序时填 1、2、3，表示该行的来源在第 1、2、3 层、去向在下一层。层标题按逗号分隔依次对应第 1、2、3… 层，留空则显示 Stage 1、Stage 2…</div>`;
+  ])+`<div class="hint">每行一条「Source → Target」。Layer 留空时按连接关系自动分层；需要固定顺序时填 1、2、3，表示该行的来源在第 1、2、3 层、去向在下一层。层标题按逗号分隔依次对应第 1、2、3… 层，留空则显示 Stage 1、Stage 2…；双列关系矩阵建议把层标题关掉。</div>`;
   if(id==='sankey-links')return gallerySection('连线样式',[
     gSelect('sankeyLinkColorMode','连线颜色',[['gradient','渐变（来源色 → 去向色）'],['source','跟随来源节点'],['target','跟回去向节点'],['single','统一颜色']]),
     ...(s.sankeyLinkColorMode==='single'?[gColor('sankeyLinkColor','统一颜色')]:[]),
@@ -2805,11 +2806,11 @@ function gallerySpecificPropertyHtml(type,id){
     gRange('sankeyCurvature','弯曲程度',.15,.85,.05)
   ])+`<div class="hint">连线宽度与 Value 成正比，是桑基图的核心编码；因此不提供单独“线宽”，避免宽度不再代表流量。</div>`;
   if(id==='sankey-nodes')return gallerySection('节点样式',[
-    gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色（推荐）'],['single','统一颜色']]),
+    gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色'],['source','按上游来源（左浅右深）'],['single','统一颜色']]),
     ...(s.sankeyNodeFillMode==='single'?[gColor('sankeyNodeColor','节点颜色')]:[]),
     gRange('sankeyNodeBorderWidth','节点描边粗细',0,6,.1),
     gColor('sankeyNodeBorderColor','节点描边颜色')
-  ])+`<div class="hint">按层着色时，第 1、2、3… 层分别使用「配色参数」里的第 1、2、3… 个颜色；层标题和图例会自动跟随。</div>`;
+  ])+`<div class="hint">「按上游来源」时，首层每个节点使用「配色参数」里的第 1、2、3… 个颜色，下游节点自动加深，适合文章里的双列关系矩阵；「按层着色」则每一层共用一个颜色。</div>`;
   if(id==='sankey-labels')return gallerySection('节点标签',[
     gCheck('sankeyShowNodeName','显示节点名称'),
     gCheck('sankeyShowNodeValue','显示节点流量'),
@@ -2964,7 +2965,7 @@ function galleryStudioSeriesNames(){
   if(type==='spectrum'){const ser=state.spectrum?.data?.series;return ser&&ser.length?ser.map(x=>String(x.name)):[]}
   if(type==='thermal'){const all=[...(state.thermal?.data?.leftSeries||[]),...(state.thermal?.data?.importedDtgSeries||[]),...(state.thermal?.data?.rightSeries||[])];return [...new Set(all.map(x=>x.group||x.name).filter(Boolean))]}
   if(type==='volcano')return ['Up-regulated','Down-regulated','Not significant'];
-  if(type==='sankey'){if(!rows.length)return[];return sankeyLayerLabels(buildSankeyModel(rows).layers)}
+  if(type==='sankey'){if(!rows.length)return[];const m=buildSankeyModel(rows);return state.gallery.settings.sankeyNodeFillMode==='source'?(m.layersArr[0]||[]).map(n=>n.name):sankeyLayerLabels(m.layers)}
   if(['hist','kde','box','violin','scatter','radar'].includes(type))return [...new Set(rows.map(r=>r.Group||'Series'))];
   if(['stacked','pie'].includes(type))return [...new Set(rows.map(r=>r.Component||'Component'))];
   if(type==='heatmap')return [];return [];
@@ -5182,7 +5183,7 @@ const GALLERY_SCHEMAS={
   matrix:{name:'多指标矩阵',columns:['Group','Moisture','pH','TBARS','Color_a','Texture'],description:'每行一个样本，每个数值指标占一列。用于相关性热图，并为后续 PCA、HCA 共用。列名末尾带 -1 / _1 / R1 的平行指标列会自动取平均合并为一列。'},
   radar:{name:'雷达图宽表',columns:['Group','Indicator 1','Indicator 2','Indicator 3','…'],description:'第一列始终是分组名 / 样品名，第一行其余列都是测得指标。导入时会自动把宽表转为雷达图数据；也兼容旧版 Group-Indicator-Value 长表。组名末尾带 -1 / _1 / R1 时按平行样本取平均合并为一组。'},
   volcano:{name:'差异分析长表',columns:['Feature','FC','logFC','Pvalue','Padj'],description:'每行一个特征（基因、代谢物、蛋白或指标）。Feature 为名称；FC 为原始差异倍数，logFC 为已取 log₂ 的值（二选一，只填 FC 会自动计算 log₂）；Pvalue 为原始 P 值；Padj 为校正 P 值 / FDR（可留空，留空时使用 Pvalue）。'},
-  sankey:{name:'流向长表（桑基图）',columns:['Source','Target','Value','Layer','Group'],description:'每行一条流向：物质/能量/数量从 Source 流向 Target，Value 为流量，连线宽度与它成正比。Layer 可留空（按连接关系自动分层），填 1、2、3 表示该行的 Source 在第 1、2、3 层，Target 在下一层；Group 可留空，仅用于区分流向的分组（可选）。'}
+  sankey:{name:'流向长表（桑基图）',columns:['Source','Target','Value','Layer','Group'],description:'每行一条流向：物质/能量/数量从 Source 流向 Target，Value 为流量，连线宽度与它成正比。Layer 可留空（按连接关系自动分层），填 1、2、3 表示该行的 Source 在第 1、2、3 层，Target 在下一层；Group 可留空，仅用于区分流向的分组（可选）。也支持矩阵宽表：第一列是来源、其余列是去向、单元格填流量（0 表示无流向），可直接粘贴两类关系矩阵。'}
 };
 
 const GALLERY_CHARTS=[
@@ -5290,7 +5291,7 @@ function resetGallerySettings(){
   // 饼图默认不加描边：旧版渲染把未设置的边框画成白色分隔线，会和用户自己设置的边框冲突。
   if(def.id==='pie'){s.lineWidth=0;s.pieLabelMode='inside';s.pie3d=false;s.pieBorderWidth=0;s.pieBorderColor='';state.gallery.pieLabelPos={};state.gallery.pieOutLabelPos={};}
   if(def.id==='radar'){s.title='Radar chart';s.titleVisible=false;s.legendOrientation='horizontal';s.legendColumns=3;s.legendX=78;s.legendY=45;s.radarFill=true;s.radarShowMarkers=true;s.radarLevels=4;s.radarMin='auto';s.radarMax='auto';s.radarLabelOffset=32;s.radarShowTickLabels=true;s.radarTickDecimals='auto';s.radarTickLabelSize=11;s.radarTickLabelPosition='top';s.radarTickLabelOffset=10;s.radarTheme='rose';s.radarGradientMode='radial';s.radarGridColor='#c8aebc';s.radarSpokeColor='#9e8794';s.radarGridWidth=.9;s.radarSpokeWidth=1.15;s.radarBandMode='theme-gradient';s.radarSmartHighlight=true;s.radarHighlightThreshold=0;s.radarHighlightStrength=.24;}
-  if(def.id==='sankey'){s.title='Sankey diagram';s.titleVisible=false;s.legend=false;s.legendOrientation='vertical';s.legendColumns=1;s.legendX=78;s.legendY=52;s.sankeyLinkColorMode='gradient';s.sankeyLinkOpacity=.45;s.sankeyNodeFillMode='layer';s.sankeyNodeWidth=16;s.sankeyNodePadding=16;s.sankeyCurvature=.5;s.sankeyShowNodeName=true;s.sankeyShowNodeValue=false;s.sankeyShowLinkValue=false;s.sankeyShowLayerTitles=true;s.sankeyLayerTitles='';s.sankeyNodeNameSize=12;s.sankeyNodeValueSize=10;s.sankeyLinkValueDecimals=1;}
+  if(def.id==='sankey'){s.title='Sankey diagram';s.titleVisible=false;s.legend=false;s.legendOrientation='vertical';s.legendColumns=1;s.legendX=78;s.legendY=52;s.sankeyLinkColorMode='source';s.sankeyLinkOpacity=.35;s.sankeyNodeFillMode='layer';s.sankeyNodeOrder='input';s.sankeyNodeWidth=16;s.sankeyNodePadding=16;s.sankeyCurvature=.5;s.sankeyShowNodeName=true;s.sankeyShowNodeValue=false;s.sankeyShowLinkValue=false;s.sankeyShowLayerTitles=true;s.sankeyLayerTitles='';s.sankeyNodeNameSize=12;s.sankeyNodeValueSize=10;s.sankeyLinkValueDecimals=1;}
   s.heatmapCluster='none';s.heatmapShowDendrogram=false;state.gallery.seriesStyles={};applyGalleryStylePreset(state.gallery.type||def.id);state.gallery.selected=def.id==='radar'?'radar-grid':def.id==='sankey'?'sankey-layout':'title';state.gallery.selectedSeries=0;
 }
 
@@ -5369,7 +5370,7 @@ function downloadGalleryXlsx(){
     ws=XLSX.utils.json_to_sheet(empty,{header:schema.columns});
     ws['!cols']=schema.columns.map(c=>({wch:Math.max(13,c.length+4)}));
     guide=XLSX.utils.aoa_to_sheet([
-      ['SimpleSciPlot Studio Chart Template'],['Chart type',workflowChartEnglishLabel(def.id)],['Template structure',gallerySchemaEnglishName(def.schema)],['Entry rule','Enter raw observations. SimpleSciPlot also accepts common wide-table layouts when the first column identifies the group, category, sample, or X variable.'],['Error bars','Stacked bars read the Error column (long table) or a wide-table Error total column.'],
+      ['SimpleSciPlot Studio Chart Template'],['Chart type',workflowChartEnglishLabel(def.id)],['Template structure',gallerySchemaEnglishName(def.schema)],['Entry rule','Enter raw observations. SimpleSciPlot also accepts common wide-table layouts when the first column identifies the group, category, sample, or X variable.'],...(def.id==='sankey'?[['Matrix layout','A wide matrix is also accepted: first column = source, remaining columns = targets, cell = flow value. A zero or blank cell means no flow; no need to split it into a long table.']]:[]),['Error bars','Stacked bars read the Error column (long table) or a wide-table Error total column.'],
       ['Important','Do not place mean ± SD in a single numeric cell.'],['Numeric columns','Use numeric values only; missing values may be left blank.'],['Grouping','Same column name = replicate measurement (merged automatically). Names ending in -1 / -2 / -3 (for example A-1, A-2, A-3) are independent parallels of group A; stacked bars average them and label the bar A.']
     ]);
   }
@@ -5478,6 +5479,25 @@ function normalizeGalleryRows(rows,schema){
     return out.filter(r=>Number.isFinite(r.logFC)&&Number.isFinite(r.Pvalue));
   }
   if(schema==='sankey'){
+    const keys=Object.keys(rows[0]||{});
+    const findKey=list=>{for(const a of list){const k=keys.find(x=>String(x).trim().toLowerCase()===a.toLowerCase());if(k!=null)return k}return null};
+    const sourceKey=findKey(['source','from','origin','start','来源','起点','源','上游']);
+    const targetKey=findKey(['target','to','destination','end','去向','终点','汇','下游']);
+    const dedupe=arr=>{const acc=new Map();arr.forEach(r=>{const k=`${r.Source}\u0001${r.Target}\u0001${r.Layer}\u0001${r.Group}`;if(acc.has(k))acc.get(k).Value+=r.Value;else acc.set(k,{...r})});return[...acc.values()]};
+    // 矩阵宽表：第一列（或 Source 列）是来源，其余数值列是去向，单元格即流量。
+    // 这样可以直接把文章里的 10×8 关系矩阵粘进来，无需先拆成长表。
+    if(!targetKey){
+      const matrixSource=sourceKey||keys[0];
+      const valueKeys=keys.filter(k=>k!==matrixSource&&!/^(layer|stage|step|level|group|category|note|层|阶段|层级|分组|类别|备注)$/i.test(String(k).trim())&&rows.some(r=>numOrNull(r[k])!=null));
+      if(!matrixSource||!valueKeys.length)return[];
+      const out=[];
+      rows.forEach(r=>{
+        const src=String(r[matrixSource]??'').trim();
+        if(!src)return;
+        valueKeys.forEach(k=>{const v=numOrNull(r[k]);if(v!=null&&v>0)out.push({Source:src,Target:String(k).trim(),Value:v,Layer:'',Group:''})});
+      });
+      return dedupe(out);
+    }
     const out=[];
     rows.forEach(r=>{
       const source=String(pickAlias(r,['Source','From','Origin','Start','来源','起点','源','上游'])||'').trim();
@@ -5487,10 +5507,7 @@ function normalizeGalleryRows(rows,schema){
       if(!source||!target||source===target||value==null||value<=0)return;
       out.push({Source:source,Target:target,Value:value,Layer:layer==null?'':Math.max(1,Math.round(layer)),Group:String(pickAlias(r,['Group','Category','Path','分组','类别','路径'])||'').trim()});
     });
-    // 完全相同的来源/去向/层/分组视为重复记录，流量相加。
-    const acc=new Map();
-    out.forEach(r=>{const k=`${r.Source}\u0001${r.Target}\u0001${r.Layer}\u0001${r.Group}`;if(acc.has(k))acc.get(k).Value+=r.Value;else acc.set(k,{...r})});
-    return [...acc.values()];
+    return dedupe(out);
   }
   if(schema==='univariate'){
     const out=[];
@@ -5606,7 +5623,8 @@ function buildSankeyModel(rows){
       layersArr[li].sort((a,b)=>{const ba=baryOf(a,pos),bb=baryOf(b,pos);return ba-bb||a.order-b.order});
     }
   };
-  for(let k=0;k<4;k++)sortPass(k%2?-1:1);
+  // 默认保持用户输入顺序（矩阵行/列顺序可预期）；需要减少交叉时再切换为自动排序。
+  if(state.gallery.settings.sankeyNodeOrder==='auto')for(let k=0;k<4;k++)sortPass(k%2?-1:1);
   const rootTotal=links.filter(l=>l.source.layer===0).reduce((s,l)=>s+l.value,0);
   const total=rootTotal||links.reduce((s,l)=>s+l.value,0);
   return{nodes,links,layers:layerCount,layersArr,total,rootTotal};
@@ -5769,7 +5787,7 @@ function renderGallerySettings(){
   if(def.id==='pie')specific=gCheck('donut','圆环图');
   if(def.id==='heatmap')specific=gCheck('showCorrelation','显示相关系数数字');
   if(def.id==='radar')specific=gCheck('normalize','按指标0–1归一化')+gCheck('radarShowMarkers','显示节点')+gSelect('radarTheme','雷达色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name]))+gSelect('radarGradientMode','渐变方向',[['radial','中心→外圈'],['left-right','左→右'],['right-left','右→左'],['top-bottom','上→下'],['bottom-top','下→上'],['diag-down','左上→右下'],['diag-up','左下→右上']])+gRange('radarLabelOffset','标签距离',8,70,1);
-  if(def.id==='sankey')specific=gRange('sankeyNodeWidth','节点宽度',6,48,1)+gRange('sankeyNodePadding','节点间距',2,48,1)+gSelect('sankeyLinkColorMode','连线颜色',[['gradient','来源→去向渐变'],['source','跟随来源'],['target','跟回去向'],['single','统一颜色']])+gRange('sankeyLinkOpacity','连线不透明度',.1,1,.05)+gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色'],['single','统一颜色']])+gCheck('sankeyShowNodeName','显示节点名称')+gCheck('sankeyShowNodeValue','显示节点流量')+gCheck('sankeyShowLinkValue','标注连线流量');
+  if(def.id==='sankey')specific=gRange('sankeyNodeWidth','节点宽度',6,48,1)+gRange('sankeyNodePadding','节点间距',2,48,1)+gSelect('sankeyLinkColorMode','连线颜色',[['gradient','来源→去向渐变'],['source','跟随来源'],['target','跟回去向'],['single','统一颜色']])+gRange('sankeyLinkOpacity','连线不透明度',.1,1,.05)+gSelect('sankeyNodeFillMode','节点颜色',[['layer','按层着色'],['source','按上游来源'],['single','统一颜色']])+gCheck('sankeyShowNodeName','显示节点名称')+gCheck('sankeyShowNodeValue','显示节点流量')+gCheck('sankeyShowLinkValue','标注连线流量');
   $('#gallerySettings').innerHTML=common+`<div class="subhead">当前图形</div>`+specific;
   $$('[data-gsetting]').forEach(el=>el.addEventListener('input',()=>{let v=el.type==='checkbox'?el.checked:el.value;if(['range','number'].includes(el.type))v=Number(v);state.gallery.settings[el.dataset.gsetting]=v;if(el.dataset.gsetting==='colorScheme')state.gallery.palette=[...(templates[v]?.colors||templates.foodchem.colors)];if(el.dataset.gsetting==='radarTheme')applyRadarTheme(v);analyzeGalleryData();renderGalleryAnalysis();renderGalleryChart();const out=$(`[data-gout="${el.dataset.gsetting}"]`);if(out)out.textContent=v}));
 }
@@ -6354,11 +6372,20 @@ function gallerySankey(W,H){
   const s=state.gallery.settings,m=buildSankeyModel(state.gallery.rows);
   if(!m.links.length)return '';
   const nodeW=clamp(Number(s.sankeyNodeWidth)||16,6,48),pad=clamp(Number(s.sankeyNodePadding)||16,2,48);
+  const L=m.layers,nameSize=Number(s.sankeyNodeNameSize)||12,nameWeight=s.sankeyNodeNameWeight||600,valueSize=Number(s.sankeyNodeValueSize)||10,valueWeight=s.sankeyNodeValueWeight||400;
+  const valMode=s.sankeyNodeValueMode||'value',showVal=!!s.sankeyShowNodeValue;
+  const valueOf=n=>valMode==='percent'?`${formatNumber(m.total?n.value/m.total*100:0,1)}%`:valMode==='both'?`${formatNumber(n.value,1)} (${formatNumber(m.total?n.value/m.total*100:0,1)}%)`:formatNumber(n.value,1);
+  const fitTxt=(txt,maxW,size,weight)=>{if(measureLegendText(txt,size,weight)<=maxW)return txt;let out=txt;while(out.length>1&&measureLegendText(out+'…',size,weight)>maxW)out=out.slice(0,-1);return out+'…'};
   // 顶部为图题 / 副标题 / 层标题让位，底部为方法说明让位。
   const headerBottom=Math.max(s.titleVisible&&s.title?(Number(s.titleY)||38)+12:0,s.subtitleEnabled&&s.subtitle?(Number(s.subtitleY)||58)+10:0);
   const showTitles=s.sankeyShowLayerTitles!==false;
-  const p={l:24,r:26,t:Math.max(20,headerBottom+(showTitles?26:6)),b:34};
-  const availW=Math.max(60,W-p.l-p.r),availH=Math.max(60,H-p.t-p.b),L=m.layers;
+  // 参考常见的双列桑基图：首层名称放节点左侧、末层名称放右侧，按最长名称预留外侧空白，文字不再压在连线上。
+  const labelGap=7,firstArr=m.layersArr[0]||[],lastArr=m.layersArr[L-1]||[];
+  const labelW=n=>Math.max(measureLegendText(String(n.name),nameSize,nameWeight),showVal?measureLegendText(valueOf(n),valueSize,valueWeight):0);
+  const firstLabelW=Math.max(0,...firstArr.map(labelW)),lastLabelW=L>1?Math.max(0,...lastArr.map(labelW)):0;
+  const marginCap=Math.max(60,W*.27);
+  const p={l:clamp(firstLabelW+labelGap+8,24,marginCap),r:clamp(lastLabelW+labelGap+8,26,marginCap),t:Math.max(20,headerBottom+(showTitles?26:6)),b:34};
+  const availW=Math.max(60,W-p.l-p.r),availH=Math.max(60,H-p.t-p.b);
   const xOf=li=>L<=1?p.l+(availW-nodeW)/2:p.l+(availW-nodeW)*(li/(L-1));
   // 所有层共用一个“像素/流量”比例，保证任何一层都能完整放进画布。
   let ky=Infinity;
@@ -6370,7 +6397,6 @@ function gallerySankey(W,H){
     arr.forEach(n=>{n.x=xOf(li);n.y=y;n.h=Math.max(1,n.value*ky);y+=n.h+pad});
   });
   // 节点标签防重叠：同层上下中心过近时只保留先出现的名称，避免文字压字。
-  const nameSize=Number(s.sankeyNodeNameSize)||12;
   m.layersArr.forEach(arr=>{
     const order=arr.slice().sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));
     order.forEach((n,i)=>{
@@ -6379,8 +6405,17 @@ function gallerySankey(W,H){
       n.labelOk=order.length===1||gap>=nameSize+2;
     });
   });
-  const layerColor=i=>s.sankeyNodeFillMode==='single'?(s.sankeyNodeColor||'#4f9c86'):getGallerySeriesStyle(i).color;
-  const nodeColor=n=>layerColor(n.layer);
+  const mode=s.sankeyNodeFillMode||'layer';
+  const layerColor=i=>getGallerySeriesStyle(i).color;
+  const nodeColor=n=>{
+    if(mode==='single')return s.sankeyNodeColor||'#4f9c86';
+    if(mode==='source'){
+      const arr=m.layersArr[n.layer]||[],idx=Math.max(0,arr.indexOf(n)),base=layerColor(idx);
+      // 左浅右深：首层用配色原色，下游节点用同一色系加深，和参考图一致。
+      return n.layer===0?base:blendHex(paintSolid(base),'#000000',.4);
+    }
+    return layerColor(n.layer);
+  };
   m.links.forEach(l=>{l.h=l.value*ky});
   m.layersArr.forEach(arr=>arr.forEach(n=>{
     n.outLinks.sort((a,b)=>a.target.y-b.target.y||a.index-b.index);
@@ -6412,23 +6447,22 @@ function gallerySankey(W,H){
       linkSvg+=`<text x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle" font-size="${Number(s.sankeyLinkValueSize)||10}" font-weight="${s.sankeyLinkValueWeight||400}" fill="${s.sankeyLinkValueColor||'#5f6d75'}" paint-order="stroke" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">${formatNumber(l.value,Number(s.sankeyLinkValueDecimals)||0)}</text>`;
     }
   });
-  const valueSize=Number(s.sankeyNodeValueSize)||10,valMode=s.sankeyNodeValueMode||'value',showVal=!!s.sankeyShowNodeValue;
-  const valueOf=n=>valMode==='percent'?`${formatNumber(m.total?n.value/m.total*100:0,1)}%`:valMode==='both'?`${formatNumber(n.value,1)} (${formatNumber(m.total?n.value/m.total*100:0,1)}%)`:formatNumber(n.value,1);
   let nodeSvg='',labelSvg='';
   m.layersArr.forEach((arr,li)=>{
     let g='';
     arr.forEach(n=>{
       g+=`<rect x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="1.6" fill="${nodeColor(n)}" stroke="${s.sankeyNodeBorderColor||'#ffffff'}" stroke-width="${clamp(Number(s.sankeyNodeBorderWidth)||0,0,6)}"/>`;
       if(!n.labelOk)return;
-      const isLast=li===L-1,tx=isLast?n.x-6:n.x+nodeW+6,anchor=isLast?'end':'start',cy=n.y+n.h/2;
+      const isFirst=li===0,cy=n.y+n.h/2;
+      const nameText=isFirst?fitTxt(n.name,Math.max(18,p.l-labelGap-4),nameSize,nameWeight):li===L-1?fitTxt(n.name,Math.max(18,p.r-labelGap-4),nameSize,nameWeight):n.name;
+      const tx=isFirst?n.x-labelGap:n.x+nodeW+labelGap,anchor=isFirst?'end':'start';
       const nameY=showVal?cy+valueSize*.25:cy+nameSize*.35;
-      if(s.sankeyShowNodeName!==false)labelSvg+=`<text x="${tx.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="${anchor}" font-size="${nameSize}" font-weight="${s.sankeyNodeNameWeight||600}" fill="${s.sankeyNodeNameColor||'#20262b'}" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${esc(n.name)}</text>`;
+      if(s.sankeyShowNodeName!==false)labelSvg+=`<text x="${tx.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="${anchor}" font-size="${nameSize}" font-weight="${nameWeight}" fill="${s.sankeyNodeNameColor||'#20262b'}" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${esc(nameText)}</text>`;
       if(showVal)labelSvg+=`<text x="${tx.toFixed(1)}" y="${(nameY+valueSize+1).toFixed(1)}" text-anchor="${anchor}" font-size="${valueSize}" font-weight="${s.sankeyNodeValueWeight||400}" fill="${s.sankeyNodeValueColor||'#5f6d75'}" paint-order="stroke" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">${valueOf(n)}</text>`;
     });
     nodeSvg+=`<g data-gobject="series" data-gseries="${li}" class="chart-object">${g}</g>`;
   });
   const labels=sankeyLayerLabels(L);
-  const fitTxt=(txt,maxW,size,weight)=>{if(measureLegendText(txt,size,weight)<=maxW)return txt;let out=txt;while(out.length>1&&measureLegendText(out+'…',size,weight)>maxW)out=out.slice(0,-1);return out+'…'};
   const maxTitleW=Math.max(30,availW/Math.max(1,L)-8);
   let titleSvg='';
   if(showTitles)m.layersArr.forEach((arr,li)=>{
@@ -6437,7 +6471,8 @@ function gallerySankey(W,H){
     const cx=clamp(xOf(li)+nodeW/2,6+half,W-6-half);
     titleSvg+=`<text x="${cx.toFixed(1)}" y="${(p.t-10).toFixed(1)}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${s.sankeyLayerTitleColor||'#20262b'}">${esc(text)}</text>`;
   });
-  const legend=s.legend&&s.sankeyNodeFillMode!=='single'?galleryLegend(labels):'';
+  const legendGroups=mode==='source'?(m.layersArr[0]||[]).map(n=>n.name):labels;
+  const legend=s.legend&&mode!=='single'?galleryLegend(legendGroups):'';
   return `${gradDefs.length?`<defs>${gradDefs.join('')}</defs>`:''}${linkSvg}${nodeSvg}${labelSvg}${titleSvg}${legend}`;
 }
 function hexRgb(hex){const h=String(hex||'#000000').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return[0,0,0];const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}

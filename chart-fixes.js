@@ -87,8 +87,9 @@
     if (!Number.isFinite(Number(s.sankeyNodeWidth))) s.sankeyNodeWidth = 16;
     if (!Number.isFinite(Number(s.sankeyNodePadding))) s.sankeyNodePadding = 16;
     if (!Number.isFinite(Number(s.sankeyCurvature))) s.sankeyCurvature = 0.5;
-    if (!Number.isFinite(Number(s.sankeyLinkOpacity))) s.sankeyLinkOpacity = 0.45;
-    if (!['gradient', 'source', 'target', 'single'].includes(s.sankeyLinkColorMode)) s.sankeyLinkColorMode = 'gradient';
+    if (!Number.isFinite(Number(s.sankeyLinkOpacity))) s.sankeyLinkOpacity = 0.35;
+    if (!['gradient', 'source', 'target', 'single'].includes(s.sankeyLinkColorMode)) s.sankeyLinkColorMode = 'source';
+    if (!['input', 'auto'].includes(s.sankeyNodeOrder)) s.sankeyNodeOrder = 'input';
     if (typeof s.sankeyLinkColor !== 'string' || !s.sankeyLinkColor) s.sankeyLinkColor = '#8fa3ad';
     if (!['layer', 'single'].includes(s.sankeyNodeFillMode)) s.sankeyNodeFillMode = 'layer';
     if (typeof s.sankeyNodeColor !== 'string' || !s.sankeyNodeColor) s.sankeyNodeColor = '#4f9c86';
