@@ -1785,6 +1785,11 @@
       stops:[[0,'#2166AC'],[.5,'#F7F7F7'],[1,'#B2182B']],
       low:'#2166AC',mid:'#F7F7F7',high:'#B2182B',diagonal:'#8B0000'
     },
+    blueWhiteRedSoft: {
+      name:'Blue – White – Red（柔和五段·图4同款）',
+      stops:[[0,'#2166AC'],[.25,'#92C5DE'],[.5,'#F7F7F7'],[.75,'#F4A582'],[1,'#B2182B']],
+      low:'#2166AC',mid:'#F7F7F7',high:'#B2182B',diagonal:'#8B0000'
+    },
     blueWhiteOrange: {
       name:'Blue – White – Orange（色盲友好）',
       stops:[[0,'#2C7BB6'],[.25,'#ABD9E9'],[.5,'#F7F7F7'],[.75,'#FDAE61'],[1,'#D95F02']],
@@ -2166,11 +2171,23 @@
   function dendrogramSvg(tree,order,positions,base,extent,orientation,color,width){
     if(!tree||!order.length)return'';
     const index=new Map(order.map((x,i)=>[x,i]));
-    const maxH=(function maxHeight(n){return !n||n.leaf?0:Math.max(Number(n.height)||0,maxHeight(n.left),maxHeight(n.right))})(tree)||1;
+    // 合并高度按“名次”等距分层：相同高度的合并落在同一层，相邻层级之间
+    // 至少有固定间隔，避免多级竖线挤在一起看起来像一条粗线。
+    const heights=[];
+    (function collectHeights(n){if(!n||n.leaf)return;heights.push(Number(n.height)||0);collectHeights(n.left);collectHeights(n.right)})(tree);
+    const uniqHeights=[...new Set(heights.map(h=>Number(h.toFixed(9))))].sort((a,b)=>a-b);
+    // 合并层级按“名次”量化到有限的几档（每档约 6px），相邻层级之间留出
+    // 清楚的空隙；接近同高度的合并落在同一档，避免竖线挤在一起像一条粗线。
+    const levelSlots=Math.max(5,Math.min(20,Math.round(extent/8)));
+    const levelRank=new Map(uniqHeights.map((h,k)=>[h,uniqHeights.length>1?k/(uniqHeights.length-1):1]));
+    const levelNorm=h=>{
+      const r=levelRank.get(Number((Number(h)||0).toFixed(9)))??0;
+      return Math.round(r*(levelSlots-1))/(levelSlots-1);
+    };
     let out=`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision">`;
     function walk(node){
       if(node.leaf){const i=index.get(node.label);return{pos:positions[i],level:base};}
-      const L=walk(node.left),R=walk(node.right),d=clamp((Number(node.height)||0)/maxH,0,1),level=base-d*extent;
+      const L=walk(node.left),R=walk(node.right),d=clamp(levelNorm(node.height),0,1),level=base-d*extent;
       if(orientation==='top')out+=`<path d="M ${L.pos} ${L.level} V ${level} H ${R.pos} V ${R.level}"/>`;
       else out+=`<path d="M ${L.level} ${L.pos} H ${level} V ${R.pos} H ${R.level}"/>`;
       return{pos:(L.pos+R.pos)/2,level};
@@ -2484,10 +2501,10 @@
     const innerRatio=clamp((Number.isFinite(Number(s.heatmapCircularInnerRatio))?Number(s.heatmapCircularInnerRatio):34)/100,.05,.5);
     const showRowTree=!!(showTree&&m.rowTree&&!m.rowTree.leaf);
     const showColTree=!!(showTree&&m.colTree&&!m.colTree.leaf);
-    // 半径预留：最长的行列名按当前字号估算，再给列聚类树留出径向空间。
-    const maxLen=Math.max(3,...rows.map(v=>String(v).length),...(showColLabels?cols.map(v=>String(v).length):[0]));
-    const labelReserve=clamp(maxLen*Math.max(rowLabelSize,colLabelSize)*.58+14,16,200)+(showColTree?treeW:0);
-    const R=Math.max(52,Math.min(W/2-labelReserve-14,H/2-labelReserve-14));
+    // 半径预留：外圈只需要给行标签留径向空间；列树在中心留空内，不占外圈。
+    const maxRowLen=Math.max(3,...rows.map(v=>String(v).length));
+    const labelReserve=clamp(maxRowLen*rowLabelSize*.62+12,16,190);
+    const R=Math.max(52,Math.min(W/2-labelReserve-10,H/2-labelReserve-28));
     const cx=W/2,cy=H/2+6;
     const r0=R*innerRatio,rowTreeW=showRowTree?Math.min(treeW,Math.max(0,r0-12)):0;
     const ringW=(R-r0)/nC;
