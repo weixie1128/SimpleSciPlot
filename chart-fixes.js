@@ -2551,17 +2551,19 @@
       const x=cx+rowBase*Math.cos(a*Math.PI/180),y=cy+rowBase*Math.sin(a*Math.PI/180);
       body+=`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" transform="rotate(${pose.rot.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})" text-anchor="${pose.anchor}" dominant-baseline="middle" font-size="${rowLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(rv)}</text>`;
     });
-    // 样品名：贴着缺口起点（12 点钟）的竖直边右侧横向书写，沿半径逐环排成一列，
-    // 每环一个，与环内数据一一对应。
+    // 样品名：贴着缺口起点边的外侧书写，文字方向与缺口边垂直；边旋转时文字
+    // 跟着一起转（超过 ±90° 自动翻转，避免倒着写），每环一个，与环内数据一一对应。
     if(showColLabels){
       const rlRad=Math.PI/180;
       const ux=Math.cos(gapStartDeg*rlRad),uy=Math.sin(gapStartDeg*rlRad);
       const wx=-uy,wy=ux;
       const fs=Math.max(4,Math.min(colLabelSize,ringW*.92));
       const off=Math.max(3,fs*.45);
+      let rot=((gapStartDeg+90)%360+360)%360,anchor='start';
+      if(rot>90&&rot<270){rot-=180;anchor='end'}
       cols.forEach((cv,j)=>{
         const r=colLeafR[j],ax=cx+ux*r+wx*off,ay=cy+uy*r+wy*off;
-        body+=`<text x="${ax.toFixed(2)}" y="${(ay+fs*.34).toFixed(2)}" text-anchor="start" font-size="${fs.toFixed(2)}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}">${esc(cv)}</text>`;
+        body+=`<text x="${ax.toFixed(2)}" y="${ay.toFixed(2)}" transform="rotate(${rot.toFixed(2)} ${ax.toFixed(2)} ${ay.toFixed(2)})" text-anchor="${anchor}" dominant-baseline="middle" font-size="${fs.toFixed(2)}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}">${esc(cv)}</text>`;
       });
     }
     return `<g data-gobject="heatmap-cells" data-circular-heatmap="1" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
