@@ -4,12 +4,13 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* ===== v1.9.46 全站渐变色 =====
+/* ===== 全站渐变与纹理填充 =====
  * 颜色参数保持同一个键：纯色仍是 #rrggbb；渐变色写作 grad:<presetId>，
- * 自定义渐变写作 grad:custom:<角度>:<色1>,<色2>[,<色3>]。
- * 渲染时在执行 innerHTML 之前，把 fill/stroke 上的 grad: 说明替换成
- * SVG <linearGradient> 引用，因此柱状、折线、画廊、光谱、热分析、拼图、
- * 注释等所有模块共用同一套实现，导出的 PNG/SVG 也自动带上渐变。
+ * 自定义渐变写作 grad:custom:<角度>:<色1>,<色2>[,<色3>]，
+ * 双色纹理写作 pattern:<类型>:<底色>:<纹理色>。
+ * 渲染时在执行 innerHTML 之前，把 fill/stroke 上的 grad:/pattern: 说明替换成
+ * SVG <linearGradient>/<pattern> 引用，因此所有模块共用同一套实现，
+ * 导出的 PNG/SVG 也自动带上渐变或纹理。
  */
 const PAINT_PRESETS = [
   {id:'viridis',name:'Viridis 翠绿黄',angle:0,stops:['#440154','#414487','#2a788e','#22a884','#7ad151','#fde725']},
@@ -40,7 +41,48 @@ const PAINT_PRESETS = [
   {id:'monoink',name:'墨色单色',angle:0,stops:['#111111','#888888','#e6e6e6']}
 ];
 const PAINT_PRESET_MAP = new Map(PAINT_PRESETS.map(p => [p.id, p]));
+const PATTERN_PRESETS = [
+  {id:'diagonal',name:'斜线'},
+  {id:'diagonalBack',name:'反斜线'},
+  {id:'crosshatch',name:'交叉线'},
+  {id:'dots',name:'点阵'},
+  {id:'grid',name:'网格'},
+  {id:'horizontal',name:'水平线'},
+  {id:'vertical',name:'垂直线'},
+  {id:'checker',name:'棋盘'},
+  {id:'waves',name:'波浪'},
+  {id:'diamonds',name:'菱形'}
+];
+const PATTERN_PRESET_MAP = new Map(PATTERN_PRESETS.map(p => [p.id, p]));
 function isGradientPaint(v){return typeof v==='string'&&v.slice(0,5)==='grad:'}
+function isPatternPaint(v){return typeof v==='string'&&v.slice(0,8)==='pattern:'}
+function isPaintValue(v){return typeof v==='string'&&(/^#/.test(v)||isGradientPaint(v)||isPatternPaint(v))}
+function patternColor(v,fallback){return /^#[0-9a-f]{6}$/i.test(String(v||''))?v:fallback}
+function patternInk(bg){const n=parseInt(String(bg||'#ffffff').slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;return .299*r+.587*g+.114*b<150?'#ffffff':'#000000'}
+function makePattern(type,bg,fg){return `pattern:${PATTERN_PRESET_MAP.has(type)?type:'diagonal'}:${patternColor(bg,'#ffffff')}:${patternColor(fg,'#000000')}`}
+function parsePatternPaint(v){
+  const parts=String(v||'').split(':'),type=PATTERN_PRESET_MAP.has(parts[1])?parts[1]:'diagonal';
+  return {type,bg:patternColor(parts[2],'#ffffff'),fg:patternColor(parts[3],'#000000')};
+}
+function patternTile(spec){
+  const p=parsePatternPaint(spec),fg=p.fg,bg=p.bg,stroke=`fill="none" stroke="${fg}" stroke-width="1.25"`;
+  let body='';
+  if(p.type==='diagonal')body=`<path d="M-3 3L3-3 M0 12L12 0 M9 15L15 9" ${stroke}/>`;
+  else if(p.type==='diagonalBack')body=`<path d="M-3 9L3 15 M0 0L12 12 M9-3L15 3" ${stroke}/>`;
+  else if(p.type==='crosshatch')body=`<path d="M-3 3L3-3 M0 12L12 0 M9 15L15 9 M-3 9L3 15 M0 0L12 12 M9-3L15 3" ${stroke}/>`;
+  else if(p.type==='dots')body=`<circle cx="3" cy="3" r="1.25" fill="${fg}"/><circle cx="9" cy="9" r="1.25" fill="${fg}"/>`;
+  else if(p.type==='grid')body=`<path d="M0 0H12 M0 0V12" ${stroke}/>`;
+  else if(p.type==='horizontal')body=`<path d="M0 3H12 M0 9H12" ${stroke}/>`;
+  else if(p.type==='vertical')body=`<path d="M3 0V12 M9 0V12" ${stroke}/>`;
+  else if(p.type==='checker')body=`<path d="M0 0H6V6H0Z M6 6H12V12H6Z" fill="${fg}"/>`;
+  else if(p.type==='waves')body=`<path d="M-6 3Q-3 0 0 3T6 3T12 3T18 3 M-6 9Q-3 6 0 9T6 9T12 9T18 9" ${stroke}/>`;
+  else if(p.type==='diamonds')body=`<path d="M6 1L11 6L6 11L1 6Z" ${stroke}/>`;
+  return `<rect width="12" height="12" fill="${bg}"/>${body}`;
+}
+function patternCss(v){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">${patternTile(v)}</svg>`;
+  return `url(data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)})`;
+}
 function parseGradientPaint(v){
   const raw=String(v||'').slice(5);
   if(raw.startsWith('custom:')){
@@ -51,6 +93,7 @@ function parseGradientPaint(v){
   return {angle:Number.isFinite(Number(p.angle))?Number(p.angle):90,stops:p.stops.slice()};
 }
 function paintLabel(v){
+  if(isPatternPaint(v)){const p=parsePatternPaint(v);return `纹理 · ${PATTERN_PRESET_MAP.get(p.type).name}`}
   if(!isGradientPaint(v))return v;
   const raw=String(v).slice(5);
   const p=PAINT_PRESET_MAP.get(raw);
@@ -60,9 +103,13 @@ function gradientCss(v){
   const g=parseGradientPaint(v),n=Math.max(1,g.stops.length-1);
   return `linear-gradient(${g.angle}deg,${g.stops.map((c,i)=>`${c} ${(i/n*100).toFixed(1)}%`).join(',')})`;
 }
-function paintCss(v){return isGradientPaint(v)?gradientCss(v):(v||'#ffffff')}
-// 取渐变代表色：3D 柱体的侧面/顶面需要有确定的纯色来加深/提亮
-function paintSolid(v){if(!isGradientPaint(v))return v;const g=parseGradientPaint(v);return g.stops[Math.min(g.stops.length-1,Math.floor(g.stops.length/2))]||'#888888'}
+function paintCss(v){return isGradientPaint(v)?gradientCss(v):(isPatternPaint(v)?patternCss(v):(v||'#ffffff'))}
+// 3D 侧面、文字对比度和颜色插值使用代表纯色；实际 SVG 填充仍保留渐变或纹理。
+function paintSolid(v){
+  if(isPatternPaint(v))return parsePatternPaint(v).bg;
+  if(!isGradientPaint(v))return v;
+  const g=parseGradientPaint(v);return g.stops[Math.min(g.stops.length-1,Math.floor(g.stops.length/2))]||'#888888';
+}
 function gradientVector(angle){
   const a=(Number(angle)||0)*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a);
   const f=n=>Number(n.toFixed(4));
@@ -95,18 +142,21 @@ function fixDegenerateGradients(root){
   });
 }
 function materializeSvgGradients(svg){
-  if(typeof svg!=='string'||svg.indexOf('grad:')===-1)return svg;
+  if(typeof svg!=='string'||(svg.indexOf('grad:')===-1&&svg.indexOf('pattern:')===-1))return svg;
   const map=new Map();let defs='';
   const idFor=spec=>{
     if(map.has(spec))return map.get(spec);
-    const id='sspGrad'+(++sspGradSeq);map.set(spec,id);
-    const g=parseGradientPaint(spec),v=gradientVector(g.angle),n=Math.max(1,g.stops.length-1);
-    const stops=g.stops.map((c,i)=>`<stop offset="${(i/n*100).toFixed(2)}%" stop-color="${c}"/>`).join('');
-    defs+=`<linearGradient id="${id}" data-paint="${spec}" x1="${v.x1}" y1="${v.y1}" x2="${v.x2}" y2="${v.y2}">${stops}</linearGradient>`;
+    const pattern=isPatternPaint(spec),id=(pattern?'sspPattern':'sspGrad')+(++sspGradSeq);map.set(spec,id);
+    if(pattern)defs+=`<pattern id="${id}" data-paint="${spec}" width="12" height="12" patternUnits="userSpaceOnUse">${patternTile(spec)}</pattern>`;
+    else{
+      const g=parseGradientPaint(spec),v=gradientVector(g.angle),n=Math.max(1,g.stops.length-1);
+      const stops=g.stops.map((c,i)=>`<stop offset="${(i/n*100).toFixed(2)}%" stop-color="${c}"/>`).join('');
+      defs+=`<linearGradient id="${id}" data-paint="${spec}" x1="${v.x1}" y1="${v.y1}" x2="${v.x2}" y2="${v.y2}">${stops}</linearGradient>`;
+    }
     return id;
   };
-  let out=svg.replace(/(\b(?:fill|stroke))=(['"])(grad:[^'"]*)\2/g,(m,attr,q,spec)=>`${attr}="url(#${idFor(spec)})"`);
-  out=out.replace(/((?:^|[;"'\s])(?:fill|stroke)\s*:\s*)(grad:[^;"'}]+)/g,(m,pre,spec)=>pre+`url(#${idFor(spec)})`);
+  let out=svg.replace(/(\b(?:fill|stroke))=(['"])((?:grad|pattern):[^'"]*)\2/g,(m,attr,q,spec)=>`${attr}="url(#${idFor(spec)})"`);
+  out=out.replace(/((?:^|[;"'\s])(?:fill|stroke)\s*:\s*)((?:grad|pattern):[^;"'}]+)/g,(m,pre,spec)=>pre+`url(#${idFor(spec)})`);
   if(!defs)return out;
   return out.replace(/<svg\b[^>]*>/,m=>m+`<defs>${defs}</defs>`);
 }
@@ -119,20 +169,22 @@ function paintifyHtml(html){
       return out;
     });
   }
-  if(html.indexOf('grad:')!==-1){
-    html=html.replace(/(background\s*:\s*)(grad:[^;"'}>]+)/g,(m,p,spec)=>p+paintCss(spec));
+  if(html.indexOf('grad:')!==-1||html.indexOf('pattern:')!==-1){
+    html=html.replace(/(background\s*:\s*)((?:grad|pattern):[^;"'}>]+)/g,(m,p,spec)=>p+paintCss(spec));
   }
   return html;
 }
 function refreshPaintChip(input){
   const wrap=input.closest('.paint-ctl');if(!wrap)return;
   const chip=wrap.querySelector('.paint-chip');if(!chip)return;
-  const grad=isGradientPaint(input.value);
+  const grad=isGradientPaint(input.value),pattern=isPatternPaint(input.value);
   chip.style.background=paintCss(input.value);
   chip.classList.toggle('is-gradient',grad);
+  chip.classList.toggle('is-pattern',pattern);
   chip.dataset.paintValue=input.value;
-  chip.title=grad?`${paintLabel(input.value)}（点击修改）`:`${input.value||'颜色'}（点击修改，可改渐变）`;
+  chip.title=(grad||pattern)?`${paintLabel(input.value)}（点击修改）`:`${input.value||'颜色'}（点击修改，可改渐变或纹理）`;
   wrap.classList.toggle('is-gradient',grad);
+  wrap.classList.toggle('is-pattern',pattern);
 }
 function enhancePaintControls(root){
   if(!root||!root.querySelectorAll)return;
@@ -143,7 +195,7 @@ function enhancePaintControls(root){
     inp.parentNode.insertBefore(wrap,inp);
     wrap.appendChild(inp);
     const chip=document.createElement('button');
-    chip.type='button';chip.className='paint-chip';chip.setAttribute('aria-label','选择纯色或渐变色');
+    chip.type='button';chip.className='paint-chip';chip.setAttribute('aria-label','选择纯色、渐变色或纹理填充');
     wrap.appendChild(chip);
     chip.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();openPaintPopover(inp,chip)});
     inp.addEventListener('input',()=>refreshPaintChip(inp));
@@ -159,7 +211,7 @@ function injectPaintStyles(){
     +'.paint-ctl input.paint-native{display:none!important}'
     +'.paint-chip{width:100%;min-width:28px;height:30px;border:1px solid #cbd8d3;border-radius:7px;padding:2px;cursor:pointer;background:#fff;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}'
     +'.paint-chip:hover{border-color:#4f9c86;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 0 0 2px rgba(79,156,134,.15)}'
-    +'.paint-chip.is-gradient:after{content:"";position:absolute;right:2px;bottom:2px;width:9px;height:9px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18);opacity:.9}'
+    +'.paint-chip.is-gradient:after,.paint-chip.is-pattern:after{content:"";position:absolute;right:2px;bottom:2px;width:9px;height:9px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18);opacity:.9}'
     +'.paint-pop{position:fixed;z-index:10000;width:330px;max-height:72vh;overflow:auto;background:#fff;border:1px solid #cbd8d3;border-radius:12px;box-shadow:0 18px 44px rgba(16,42,34,.2);padding:12px;display:none}'
     +'.paint-pop.open{display:block}'
     +'.paint-pop-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#1d3b33;margin-bottom:8px}'
@@ -180,7 +232,15 @@ function injectPaintStyles(){
     +'.paint-custom input[type=color]{width:48px;height:32px;padding:2px;border:1px solid #cbd8d3;border-radius:7px;background:#fff}'
     +'.paint-custom select{flex:1;min-width:0;border:1px solid #cbd8d3;border-radius:7px;padding:6px 8px;font-size:12px;background:#fff;color:#223b34}'
     +'.paint-apply{width:100%;height:32px;border:1px solid #2f7a63;border-radius:8px;background:#2f7a63;color:#fff;font-size:12px;font-weight:700;cursor:pointer}'
-    +'.paint-apply:hover{background:#276a56}';
+    +'.paint-apply:hover{background:#276a56}'
+    +'.paint-patterns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:9px}'
+    +'.paint-pattern{height:48px;border:1px solid #d6e0dc;border-radius:7px;cursor:pointer;padding:0;background-color:#fff;position:relative;overflow:hidden}'
+    +'.paint-pattern span{position:absolute;left:1px;right:1px;bottom:1px;padding:2px 0;background:rgba(255,255,255,.88);color:#263b34;font-size:9px;font-weight:700;text-align:center}'
+    +'.paint-pattern:hover,.paint-pattern.active{box-shadow:0 0 0 2px rgba(79,156,134,.42);border-color:#4f9c86}'
+    +'.paint-pattern-colors{display:flex;gap:10px;align-items:center;margin:7px 0}'
+    +'.paint-pattern-colors label{flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:#3d574f}'
+    +'.paint-pattern-colors input{width:42px;height:30px;padding:2px;border:1px solid #cbd8d3;border-radius:6px;background:#fff}'
+    +'.paint-pattern-note{font-size:10px;line-height:1.45;color:#6c7d76;margin:4px 0 0}';
   document.head.appendChild(st);
 }
 function ensurePaintPopover(){
@@ -188,7 +248,7 @@ function ensurePaintPopover(){
   injectPaintStyles();
   paintPop=document.createElement('div');paintPop.className='paint-pop';paintPop.id='paintPop';
   paintPop.insertAdjacentHTML('beforeend',
-    '<div class="paint-pop-head"><b>颜色 / 渐变色</b><button type="button" class="paint-pop-close" data-paint-close aria-label="关闭">×</button></div>'
+    '<div class="paint-pop-head"><b>颜色 / 渐变 / 纹理</b><button type="button" class="paint-pop-close" data-paint-close aria-label="关闭">×</button></div>'
     +'<div class="paint-pop-sec"><span class="paint-sec-title">纯色</span><div class="paint-solid"><input type="color" data-paint-solid><input type="text" data-paint-hex maxlength="9" spellcheck="false" placeholder="#000000"></div></div>'
     +'<details class="paint-grad-box" data-paint-gradbox style="border:1px solid #dde4e9;border-radius:8px;margin:0 0 8px"><summary style="cursor:pointer;padding:7px 9px;font-size:12px;font-weight:600;color:#2f5d4f;background:#f4f8f6;border-radius:8px">渐变色（点击展开）</summary><div style="padding:8px 9px 10px">'
     +'<div class="paint-pop-sec"><span class="paint-sec-title">论文常用渐变色（点击应用）</span><div class="paint-presets" data-paint-presets>'
@@ -197,12 +257,22 @@ function ensurePaintPopover(){
     +'<div class="paint-pop-sec"><span class="paint-sec-title">自定义渐变</span><div class="paint-custom"><input type="color" data-paint-c1 value="#3C5488" title="起点颜色"><input type="color" data-paint-c2 value="#00A087" title="终点颜色"><select data-paint-angle title="渐变方向">'
     +[0,45,90,135,180,225,270,315].map(a=>`<option value="${a}" ${a===0?'selected':''}>${a}°${a===0?'（竖向）':a===90?'（横向）':''}</option>`).join('')
     +'</select></div><button type="button" class="paint-apply" data-paint-apply-custom>应用自定义渐变</button></div>'
-    +'</div></details>');
+    +'</div></details>'
+    +'<details class="paint-pattern-box" data-paint-patternbox style="border:1px solid #dde4e9;border-radius:8px;margin:0 0 8px"><summary style="cursor:pointer;padding:7px 9px;font-size:12px;font-weight:600;color:#2f5d4f;background:#f4f8f6;border-radius:8px">纹理填充（点击展开）</summary><div style="padding:8px 9px 10px">'
+    +'<div class="paint-patterns">'+PATTERN_PRESETS.map(p=>`<button type="button" class="paint-pattern" data-paint-pattern="${p.id}" title="${p.name}" style="background:${paintCss(makePattern(p.id,'#ffffff','#3C5488'))}"><span>${p.name}</span></button>`).join('')+'</div>'
+    +'<div class="paint-pattern-colors"><label>底色<input type="color" data-paint-pattern-bg value="#ffffff"></label><label>纹理色<input type="color" data-paint-pattern-fg value="#3C5488"></label></div>'
+    +'<p class="paint-pattern-note">点击纹理即可应用并保持弹层打开，再分别调整底色和纹理颜色。SVG、PNG 及图片参数会保留相同纹理。</p></div></details>');
   document.body.appendChild(paintPop);
   paintPop.addEventListener('click',ev=>{
     if(ev.target.closest('[data-paint-close]')){closePaintPopover();return}
     const preset=ev.target.closest('[data-paint-grad]');
     if(preset){commitPaintValue(paintPopTarget,preset.dataset.paintGrad);closePaintPopover();return}
+    const patternBtn=ev.target.closest('[data-paint-pattern]');
+    if(patternBtn){
+      paintPop.dataset.patternType=patternBtn.dataset.paintPattern;
+      commitPaintValue(paintPopTarget,makePattern(paintPop.dataset.patternType,paintPop.querySelector('[data-paint-pattern-bg]').value,paintPop.querySelector('[data-paint-pattern-fg]').value));
+      syncPaintPatternPopover();return;
+    }
     if(ev.target.closest('[data-paint-apply-custom]')){
       const c1=paintPop.querySelector('[data-paint-c1]').value
         ,c2=paintPop.querySelector('[data-paint-c2]').value
@@ -218,6 +288,10 @@ function ensurePaintPopover(){
     if(!/^#[0-9a-f]{6}$/i.test(v)){v=solid.value||'#000000'}
     hexBox.value=v;solid.value=v;commitPaintValue(paintPopTarget,v);
   });
+  ['bg','fg'].forEach(part=>paintPop.querySelector(`[data-paint-pattern-${part}]`).addEventListener('input',()=>{
+    commitPaintValue(paintPopTarget,makePattern(paintPop.dataset.patternType||'diagonal',paintPop.querySelector('[data-paint-pattern-bg]').value,paintPop.querySelector('[data-paint-pattern-fg]').value));
+    syncPaintPatternPopover();
+  }));
   document.addEventListener('mousedown',ev=>{
     if(!paintPop.classList.contains('open'))return;
     if(paintPop.contains(ev.target)||ev.target.closest('.paint-chip'))return;
@@ -226,18 +300,31 @@ function ensurePaintPopover(){
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closePaintPopover()});
   return paintPop;
 }
+function syncPaintPatternPopover(){
+  if(!paintPop)return;
+  const type=paintPop.dataset.patternType||'diagonal',bg=paintPop.querySelector('[data-paint-pattern-bg]').value,fg=paintPop.querySelector('[data-paint-pattern-fg]').value;
+  paintPop.querySelectorAll('[data-paint-pattern]').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.paintPattern===type);
+    btn.style.background=paintCss(makePattern(btn.dataset.paintPattern,bg,fg));
+  });
+}
 function openPaintPopover(input,anchor){
   if(!input||!anchor||!anchor.isConnected)return;
   ensurePaintPopover();
   paintPopTarget=input;
   const _gb=paintPop.querySelector('[data-paint-gradbox]');if(_gb)_gb.open=false;
   const cur=input.value||'#ffffff';
-  const g=isGradientPaint(cur)?parseGradientPaint(cur):null;
+  const g=isGradientPaint(cur)?parseGradientPaint(cur):null,p=isPatternPaint(cur)?parsePatternPaint(cur):null;
   const hexFor=r=>/^#[0-9a-f]{6}$/i.test(r)?r:'#ffffff';
-  const first=g?hexFor(g.stops[0]):hexFor(cur);
+  const first=g?hexFor(g.stops[0]):(p?p.bg:hexFor(cur));
   paintPop.querySelector('[data-paint-solid]').value=first;
   paintPop.querySelector('[data-paint-hex]').value=first;
   if(g){paintPop.querySelector('[data-paint-c1]').value=hexFor(g.stops[0]);paintPop.querySelector('[data-paint-c2]').value=hexFor(g.stops[g.stops.length-1]);paintPop.querySelector('[data-paint-angle]').value=String(g.angle)}
+  paintPop.dataset.patternType=p?p.type:'diagonal';
+  paintPop.querySelector('[data-paint-pattern-bg]').value=p?p.bg:first;
+  paintPop.querySelector('[data-paint-pattern-fg]').value=p?p.fg:patternInk(first);
+  const _pb=paintPop.querySelector('[data-paint-patternbox]');if(_pb)_pb.open=!!p;
+  syncPaintPatternPopover();
   paintPop.classList.add('open');
   paintPop.style.visibility='hidden';
   const r=anchor.getBoundingClientRect(),pr=paintPop.getBoundingClientRect();
@@ -261,9 +348,9 @@ function commitPaintValue(input,value){
   if(!desc||!desc.set||desc.set.__sspPaintHook)return;
   const patched=function(html){
     try{
-      if(typeof html==='string'&&html.length<8e6&&(html.indexOf('type="color"')!==-1||html.indexOf('grad:')!==-1)){
+      if(typeof html==='string'&&html.length<8e6&&(html.indexOf('type="color"')!==-1||html.indexOf('grad:')!==-1||html.indexOf('pattern:')!==-1)){
         html=paintifyHtml(html);
-        if(html.indexOf('grad:')!==-1&&html.indexOf('<svg')!==-1)html=materializeSvgGradients(html);
+        if((html.indexOf('grad:')!==-1||html.indexOf('pattern:')!==-1)&&html.indexOf('<svg')!==-1)html=materializeSvgGradients(html);
       }
     }catch(_e){}
     desc.set.call(this,html);
@@ -2939,7 +3026,7 @@ function getGallerySeriesStyle(index){
   if(!state.gallery.seriesStyles[index]){const radarMarkers=['circle','square','triangle','diamond','pentagon','star','hexagon','triangleDown'];state.gallery.seriesStyles[index]={color:state.gallery.palette[index%state.gallery.palette.length],opacity:state.gallery.settings.opacity,lineWidth:state.gallery.type==='radar'?Math.max(1.2,Number(state.gallery.settings.lineWidth)||0):state.gallery.settings.lineWidth,borderWidth:1.2,pointSize:state.gallery.settings.pointSize,markerShape:state.gallery.type==='radar'?radarMarkers[index%radarMarkers.length]:'circle',markerFill:'series',whiskerLineStyle:'solid',boxFill:'#ffffff',boxBorderColor:'#222222',boxBorderWidth:1.1}};
   return state.gallery.seriesStyles[index];
 }
-function gSeriesWrap(index,key,label,input,fallback){const v=getGallerySeriesStyle(index)[key]??fallback;return `<div class="field"><label><span>${label}</span><output data-gseries-out="${index}:${key}">${esc(v??'')}</output></label>${input}</div>`}
+function gSeriesWrap(index,key,label,input,fallback){const v=getGallerySeriesStyle(index)[key]??fallback;return `<div class="field"><label><span>${label}</span><output data-gseries-out="${index}:${key}">${esc(paintLabel(v??''))}</output></label>${input}</div>`}
 function gSeriesColor(index,label){return gSeriesWrap(index,'color',label,`<input data-gseries-setting="${index}:color" type="color" value="${getGallerySeriesStyle(index).color}">`)}
 function gSeriesColorKey(index,key,label,fallback){const _st=getGallerySeriesStyle(index),v=_st[key]||fallback||_st.color;return gSeriesWrap(index,key,label,`<input data-gseries-setting="${index}:${key}" type="color" value="${v}">`,fallback||_st.color)}
 function gSeriesRange(index,key,label,min,max,step,fallback){const v=getGallerySeriesStyle(index)[key]??fallback;return gSeriesWrap(index,key,label,`<input data-gseries-setting="${index}:${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`,fallback)}
@@ -3008,17 +3095,17 @@ function galleryStyleButtons(){var st='padding:4px 10px;font-size:12px;cursor:po
   +'<button type="button" data-action="gallery-load-style" style="'+st+'">导入图参数</button>'
   +'<input type="file" id="galleryStyleFile" accept=".json" style="display:none"></div>'
   +'<div class="hint">把当前图的颜色、坐标、字体、图例等参数存成 JSON，下次画同类图直接导入，不用逐个重调。</div>'}
-function galleryExportPalette(){var colors=state.gallery.palette.filter(function(c){return typeof c==='string'&&/^#/.test(c)});if(!colors.length){toast('当前没有可用颜色');return}
+function galleryExportPalette(){var colors=state.gallery.palette.filter(isPaintValue);if(!colors.length){toast('当前没有可用颜色');return}
   var name=prompt('给这套配色起个名字：','我的配色')||'我的配色';rememberPalette(colors);
   download(new Blob([JSON.stringify({type:'foodlab-palette',name:name,colors:colors},null,2)],{type:'application/json'}),safeFile(name)+'_配色.json');toast('配色已保存，并记住为下次默认')}
 async function galleryImportPalette(file){try{var obj=JSON.parse(await readAsText(file));var colors=Array.isArray(obj)?obj:obj.colors;if(!Array.isArray(colors)||!colors.length)throw new Error('格式不对');
-    colors=colors.filter(function(c){return typeof c==='string'}).map(function(c){return /^#/.test(c)?c:'#'+c});if(!colors.length)throw new Error('没有颜色');
+    colors=colors.filter(function(c){return typeof c==='string'}).map(function(c){return isPaintValue(c)?c:'#'+c});if(!colors.length)throw new Error('没有颜色');
     state.gallery.palette=colors;state.gallery.seriesStyles={};clearModuleSeriesStyles();rememberPalette(colors);renderGalleryStudioLayers();renderGalleryStudioProperties();renderGalleryStudioCanvas();toast('配色已导入')}
   catch(err){toast('导入失败：'+(err.message||'格式错误'))}}
 function galleryApplyHexString(txt){if(!txt||!txt.trim())return;var m=txt.match(/#[0-9a-fA-F]{3,8}/g)||[];var colors=m.map(function(h){h=h.toLowerCase();return h.length===4?'#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]:h});
   if(colors.length<2){toast('没识别到颜色，示例：#7B95C6,#49C2D9');return}
   state.gallery.palette=colors;state.gallery.seriesStyles={};clearModuleSeriesStyles();rememberPalette(colors);renderGalleryStudioLayers();renderGalleryStudioProperties();renderGalleryStudioCanvas();toast('已应用 '+colors.length+' 个颜色')}
-function galleryExportStyle(){var s=state.gallery.settings||{};var pal=state.gallery.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))});
+function galleryExportStyle(){var s=state.gallery.settings||{};var pal=state.gallery.palette.filter(isPaintValue);
   // v1.9.85：调色板写"图上真实生效的颜色"（逐系列解析），否则颜色改在“数据系列”里时导出的 palette 还是旧的默认色，
   // 导入回来颜色就对不上——这正是"参数没导出颜色"的原因。
   try{var _names=galleryStudioSeriesNames();if(_names.length){var _res=[];for(var _i=0;_i<_names.length;_i++){_res.push(getGallerySeriesStyle(_i).color)}if(_res.length===_names.length&&_res.every(function(c){return typeof c==='string'&&c}))pal=_res}}catch(_e){}
@@ -3082,7 +3169,7 @@ function applySp1SpecToGallery(spec){
 }
 function galleryPropGroup(items){return items.join('')}
 function gColor(k,l){return gWrap(l,k,`<input data-gsetting="${k}" type="color" value="${state.gallery.settings[k]}">`)}
-function gHeatColor(k,l){const v=state.gallery.settings[k];return `<div class="field heat-color-field"><label><span>${l}</span><output data-gout="${k}">${esc(v)}</output></label><div class="color-pair"><input data-gsetting="${k}" type="color" value="${v}"><input data-gsetting="${k}" data-color-text="${k}" type="text" value="${v}" maxlength="7" spellcheck="false"></div></div>`}
+function gHeatColor(k,l){const v=state.gallery.settings[k];return `<div class="field heat-color-field"><label><span>${l}</span><output data-gout="${k}">${esc(paintLabel(v))}</output></label><div class="color-pair"><input data-gsetting="${k}" type="color" value="${v}"><input data-gsetting="${k}" data-color-text="${k}" type="text" value="${v}" maxlength="120" spellcheck="false"></div></div>`}
 function heatmapPalettePreview(){const s=state.gallery.settings;return `<div class="heatmap-palette-preview"><span style="background:${s.heatmapLowColor}">−1</span><span style="background:${s.heatmapMidColor};color:#333">0</span><span style="background:${s.heatmapHighColor}">+1</span><span style="background:${s.heatmapDiagonalColor}">对角</span></div>`}
 function applyHeatmapPalette(name){const preset=HEATMAP_PALETTES[name];if(!preset||name==='custom')return;const s=state.gallery.settings;s.heatmapLowColor=preset.low;s.heatmapMidColor=preset.mid;s.heatmapHighColor=preset.high;s.heatmapDiagonalColor=preset.diagonal}
 function applyRadarTheme(name){const preset=RADAR_THEMES[name]||RADAR_THEMES.rose,s=state.gallery.settings;s.radarTheme=name in RADAR_THEMES?name:'rose';s.radarGridColor=preset.grid;s.radarSpokeColor=preset.spoke;s.radarBandMode='theme-gradient'}
@@ -3094,7 +3181,7 @@ function bindGalleryStudioPropertyInputs(){
     // v0.19.0: KDE 的这几个开关是“是/否”下拉，需要把字符串转成真正的布尔值。
     if(['kdeFillEnabled','kdeShowRug','kdeHistAutoBins'].includes(key))v=(v===true||v==='true'||v==='1');
     // pieBorderColor 允许留空（留空=跟随扇区色），所以 data-color-text 校验放行空值
-    if(el.dataset.colorText && !/^#[0-9a-f]{6}$/i.test(String(v)) && !(key==='pieBorderColor' && String(v).trim()===''))return;
+    if(el.dataset.colorText && !isPaintValue(String(v)) && !(key==='pieBorderColor' && String(v).trim()===''))return;
     state.gallery.settings[key]=v;
     // v1.9.148：切到环形热图时补成行 + 列聚类，保证行树和列树同时出现（可再改回）。
     if(key==='heatmapBeautyStyle'&&v==='circular'&&state.gallery.settings.heatmapCluster==='rows')state.gallery.settings.heatmapCluster='both';
@@ -3125,10 +3212,10 @@ function bindGalleryStudioPropertyInputs(){
       if(peer!==el&&peer.type!=='checkbox'){
         // pieBorderColor 留空=跟随扇区色，但 type="color" 不接受空值，用占位色显示
         if(key==='pieBorderColor' && peer.type==='color' && !state.gallery.settings[key])peer.value='#333333';
-        else peer.value=state.gallery.settings[key];
+        else{peer.value=state.gallery.settings[key];if(peer.dataset.paintNative)refreshPaintChip(peer)}
       }
     });
-    $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
+    $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=paintLabel(state.gallery.settings[key]));
     if(['heatmapMode','heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
@@ -3149,7 +3236,7 @@ function bindGalleryStudioPropertyInputs(){
       if(el.type==='range'||(el.type==='number'&&!remove))v=Number(v);
       if(remove)delete style[key];else style[key]=v;
       if(key==='color')state.gallery.palette[Number(idx)]=v;
-      renderGalleryStudioCanvas();const out=$(`[data-gseries-out="${idx}:${key}"]`);if(out)out.textContent=v;
+      renderGalleryStudioCanvas();const out=$(`[data-gseries-out="${idx}:${key}"]`);if(out)out.textContent=paintLabel(v);
     };
     el.addEventListener('input',applySeriesSetting);el.addEventListener('change',applySeriesSetting);
   });
@@ -3505,9 +3592,9 @@ function wfXScale(xvals){
 }
 function wfLine(a,b,c,w,extra=''){return `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}"${extra?' '+extra:''}/>`;}
 function wfPoly(pts,attrs){return `<polygon points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attrs}/>`;}
-function wfHexToRgb(hex){if(isGradientPaint(hex))hex=paintSolid(hex);const h=(hex||'#000').replace('#','');const v=h.length===3?h.split('').map(c=>c+c).join(''):h;return [parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];}
+function wfHexToRgb(hex){if(isGradientPaint(hex)||isPatternPaint(hex))hex=paintSolid(hex);const h=(hex||'#000').replace('#','');const v=h.length===3?h.split('').map(c=>c+c).join(''):h;return [parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];}
 function wfRgbToHex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
-function wfLerpColor(c1,c2,t){const a=wfHexToRgb(c1),b=wfHexToRgb(c2);return wfRgbToHex(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);}
+function wfLerpColor(c1,c2,t){const a=wfHexToRgb(c1),b=wfHexToRgb(c2),color=wfRgbToHex(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t),pa=isPatternPaint(c1),pb=isPatternPaint(c2);if(!pa&&!pb)return color;const p=parsePatternPaint(pa&&(!pb||t<=.5)?c1:c2);return makePattern(p.type,color,p.fg);}
 function wfColorForLayer(k,n,colors){
   const s=state.chart.settings;
   if(s.wfColorMode==='gradient'&&n>1&&colors.length>=2){
@@ -4529,7 +4616,7 @@ function annotationPropertyHtml(ann){
   else{fields=annTextField('text','线上文字')+annSelectField('fontFamily','字体',fonts)+annColorField('color','颜色')+annRangeField('width','线宽',.5,6,.1)+annSelectField('dash','线型',[['','实线'],['6 5','虚线'],['2 4','点线'],['10 4 2 4','点划线']])+annCheckField('arrowEnd','显示箭头')+annRangeField('fontSize','文字字号',8,40,1);tip='拖动箭头本体可整体移动；拖动两端圆形手柄可任意改变方向和长度。';}
   return `<div class="object-property-section"><h3>${annotationTypeLabel(ann.type)}设置</h3>${fields}<button id="deleteAnnotation" class="ghost danger wide" type="button">删除此标注</button></div><div class="annotation-drag-tip">${tip}</div>`;
 }
-function annWrap(k,l,input){const ann=annotationById(currentAnnotationState().selectedAnnotation),v=ann?.[k]??'';return `<div class="field"><label><span>${l}</span><output data-ann-out="${k}">${esc(v)}</output></label>${input}</div>`}
+function annWrap(k,l,input){const ann=annotationById(currentAnnotationState().selectedAnnotation),v=ann?.[k]??'';return `<div class="field"><label><span>${l}</span><output data-ann-out="${k}">${esc(paintLabel(v))}</output></label>${input}</div>`}
 function annTextField(k,l){const ann=annotationById(currentAnnotationState().selectedAnnotation);return annWrap(k,l,`<input data-ann-setting="${k}" type="text" value="${escAttr(ann?.[k]??'')}">`)}
 function annNumberField(k,l,min,max,step){const ann=annotationById(currentAnnotationState().selectedAnnotation);return annWrap(k,l,`<input data-ann-setting="${k}" type="number" min="${min}" max="${max}" step="${step}" value="${ann?.[k]??''}">`)}
 function annRangeField(k,l,min,max,step){const ann=annotationById(currentAnnotationState().selectedAnnotation);return annWrap(k,l,`<input data-ann-setting="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${ann?.[k]??0}">`)}
@@ -4557,7 +4644,7 @@ function checkField(k,n){return`<label class="check-row"><input data-setting="${
 function numberLegendField(k,n){return fieldWrap(`图例${n}`,`legend:${k}`,`<input data-setting="legend:${k}" type="number" step="1" value="${state.chart.legend[k]}">`)}
 function numberLegendFrameField(k,n){return fieldWrap(`边框${n}`,`legendFrame:${k}`,`<input data-setting="legendFrame:${k}" type="number" step="1" value="${state.chart.legendFrame[k]??''}">`)}
 function checkLegendFrameField(k,n){return`<label class="check-row"><input data-setting="legendFrame:${k}" type="checkbox" ${state.chart.legendFrame[k]?'checked':''}>${n}</label>`}
-function displaySetting(k){const v=getSettingValue(k);if(v==null)return'';return isGradientPaint(v)?paintLabel(v):v}
+function displaySetting(k){const v=getSettingValue(k);if(v==null)return'';return paintLabel(v)}
 function breakPropertyBlock(){const s=state.chart.settings;return `<div class="subhead">真实断轴</div><label class="check-row"><input id="breakFromProp" type="checkbox" ${state.chart.breakAxis?'checked':''}>启用断轴</label><div class="two-col">${numberField('lowerMin','下段最小值',null,null,.01)}${numberField('lowerMax','下段最大值',null,null,.01)}${numberField('upperMin','上段最小值',null,null,.01)}${numberField('upperMax','上段最大值',null,null,.01)}</div>${textField('yBreaksExtra','额外断轴区间（如 100-200，多段用逗号分隔）')}${selectField('breakMarkSlope','断轴斜杠方向',[['1','向右上 /'],['-1','向右下 \\']])}${rangeField('breakGap','两条断裂线间距',6,28,1)}${rangeField('lowerRatio','下段高度比例',.12,.42,.01)}<div class="hint">上面四个数字是主断口；需要多个断口时在「额外断轴区间」里按「下界-上界」填写，可写多段。所有图表共用同一套断轴算法。</div>`}
 const SWATCH_GRAYS=['#ffffff','#d9d9d9','#bfbfbf','#999999','#666666','#333333','#000000'];
 const SWATCH_HUES=[0,30,45,60,120,150,175,195,215,255,280,330];
@@ -4574,7 +4661,7 @@ function swatchGrid(){
 }
 // 当前系列颜色选择器：点击色块弹出含网格的浮层（原生 color picker 无法定制，故自建浮层）
 function seriesColorPicker(idx){
-  const key=`palette:${idx}`,v=getSettingValue(key);
+  const key=`palette:${idx}`,v=getSettingValue(key),pat=isPatternPaint(v)?parsePatternPaint(v):null,fg=pat?pat.fg:(paintSolid(v)||'#3C5488'),bg=pat?pat.bg:'#ffffff';
   return `<div class="color-picker" data-picker="${key}">
     <div class="field"><label><span>当前系列颜色</span><output data-out="${key}">${displaySetting(key)}</output></label>
       <button type="button" class="color-trigger" data-color-trigger="${key}" style="background:${paintCss(v)}" title="点击选色或渐变色" aria-label="点击选色"></button></div>
@@ -4582,7 +4669,9 @@ function seriesColorPicker(idx){
       <div class="popover-title">选色（点击色块）</div>${swatchGrid()}
       <div class="popover-title" style="margin-top:6px">渐变色（点击即应用）</div>
       <div class="popover-grads">${PAINT_PRESETS.map(p=>`<button type="button" data-grad-swatch="grad:${p.id}" title="${p.name}" style="background:${paintCss('grad:'+p.id)}"></button>`).join('')}</div>
-      <div class="popover-custom"><span>精细自定义</span><input type="color" data-setting="${key}" value="${v}"></div>
+      <div class="popover-title" style="margin-top:6px">纹理填充（点击即应用）</div>
+      <div class="popover-grads">${PATTERN_PRESETS.map(p=>{const spec=makePattern(p.id,bg,fg);return `<button type="button" data-pattern-swatch="${spec}" title="${p.name}" style="background:${paintCss(spec)}"></button>`}).join('')}</div>
+      <div class="popover-custom"><span>精细自定义<br>可调纹理双色</span><input type="color" data-setting="${key}" value="${v}"></div>
     </div>
   </div>`;
 }
@@ -4633,7 +4722,7 @@ function bindPropertyInputs(){
       state.chart.settings.legendColumns=value==='vertical'?1:Math.max(2,Math.min(chartGroups().length||3,3));
       renderProperties();
     }
-    const o=$(`[data-out="${cssEscape(k)}"]`);if(o)o.textContent=el.tagName==='SELECT'?(el.selectedOptions?.[0]?.textContent??value):(value??'');if(k==='letterScheme'||k==='errorType'||k==='errorCustomValue'||k==='postHoc')prepareChartData();renderChart();
+    const o=$(`[data-out="${cssEscape(k)}"]`);if(o)o.textContent=el.tagName==='SELECT'?(el.selectedOptions?.[0]?.textContent??value):paintLabel(value??'');if(k==='letterScheme'||k==='errorType'||k==='errorCustomValue'||k==='postHoc')prepareChartData();renderChart();
     // 下拉选项可能决定后面是否出现新控件（如误差棒“自定义固定值”、柱边框“自定义颜色”），
     // 面板不会自动重建，所以这里主动重绘一次属性面板。
     if(el.tagName==='SELECT'&&k!=='legendOrientation')renderProperties();
@@ -4671,8 +4760,8 @@ function bindPropertyInputs(){
     const out=picker.querySelector(`[data-out="${cssEscape(picker.dataset.picker)}"]`);if(out)out.textContent=hex;
     closeAllPopovers();renderChart();
   }));
-  $$('[data-grad-swatch]').forEach(btn=>btn.addEventListener('click',()=>{
-    const spec=btn.dataset.gradSwatch,picker=btn.closest('.color-picker');if(!picker)return;
+  $$('[data-grad-swatch],[data-pattern-swatch]').forEach(btn=>btn.addEventListener('click',()=>{
+    const spec=btn.dataset.gradSwatch||btn.dataset.patternSwatch,picker=btn.closest('.color-picker');if(!picker)return;
     const idx=Number(picker.dataset.picker.split(':')[1]);
     state.chart.palette[idx]=spec;ensurePalette(chartGroups().length);rememberPalette(state.chart.palette);
     const trg=picker.querySelector('.color-trigger');if(trg)trg.style.background=paintCss(spec);
@@ -4693,7 +4782,7 @@ function bindPropertyInputs(){
 }
 
 function bindCurrentAnnotationInputs(){
-  $$('[data-ann-setting]').forEach(el=>{const fn=()=>{const store=currentAnnotationState(),ann=store.annotations.find(a=>a.id===store.selectedAnnotation);if(!ann)return;let v=el.type==='checkbox'?el.checked:el.value;if(['number','range'].includes(el.type))v=Number(v);ann[el.dataset.annSetting]=v;const out=$(`[data-ann-out="${el.dataset.annSetting}"]`);if(out)out.textContent=v;renderChartStudio()};el.addEventListener('input',fn);el.addEventListener('change',fn)});
+  $$('[data-ann-setting]').forEach(el=>{const fn=()=>{const store=currentAnnotationState(),ann=store.annotations.find(a=>a.id===store.selectedAnnotation);if(!ann)return;let v=el.type==='checkbox'?el.checked:el.value;if(['number','range'].includes(el.type))v=Number(v);ann[el.dataset.annSetting]=v;const out=$(`[data-ann-out="${el.dataset.annSetting}"]`);if(out)out.textContent=paintLabel(v);renderChartStudio()};el.addEventListener('input',fn);el.addEventListener('change',fn)});
   $('#deleteAnnotation')?.addEventListener('click',removeSelectedAnnotation);
 }
 
@@ -4739,7 +4828,7 @@ function chartRasterCanvas(cb){
   if(state.chart.settings.tightExport!==false){try{const vb=computeSvgContentBox(svg,exportPaddingValue());if(vb){cw=vb[2];ch=vb[3];copy.setAttribute('viewBox',vb.join(' '))}}catch(_e){}}
   copy.setAttribute('width',cw);copy.setAttribute('height',ch);
   const xml=new XMLSerializer().serializeToString(copy),blob=new Blob([xml],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
-  img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=Math.round(cw*scale);canvas.height=Math.round(ch*scale);const ctx=canvas.getContext('2d');ctx.fillStyle=galleryMode?state.gallery.settings.background:state.chart.settings.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);cb(canvas,{dpi,cw,ch})};
+  img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=Math.round(cw*scale);canvas.height=Math.round(ch*scale);const ctx=canvas.getContext('2d');ctx.fillStyle=paintSolid(galleryMode?state.gallery.settings.background:state.chart.settings.background);ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);cb(canvas,{dpi,cw,ch})};
   img.onerror=()=>{URL.revokeObjectURL(url);cb(null);toast('栅格化失败，请改用 SVG 导出')};
   img.src=url;
 }
@@ -4994,17 +5083,17 @@ function buildMethodNote(){const s=state.chart.settings;const et=s.errorType||'s
   const ltx=s.letterScheme==='twoWay'?'双因素主效应比较（大写字母对应横轴因素、小写对应分组因素，如 Aa、Bb）':'单因素组内比较（每个横轴分组内比较各系列）';
   return '数据以平均值±'+etxt+'表示。采用方差分析（ANOVA）进行多组比较，事后多重比较采用 '+pm+' 法，显著性水平 α=0.05。柱（点）上不同字母表示组间差异显著（P<0.05），相同字母表示差异不显著。本图显著性分析方式：'+ltx+'。';}
 function rememberPalette(colors){try{localStorage.setItem('foodlab-last-palette',JSON.stringify(colors))}catch(_e){}}
-function exportPalette(){var colors=state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))});if(!colors.length){toast('当前没有可用颜色');return}
+function exportPalette(){var colors=state.chart.palette.filter(isPaintValue);if(!colors.length){toast('当前没有可用颜色');return}
   var name=prompt('给这套配色起个名字：','我的配色')||'我的配色';rememberPalette(colors);
   download(new Blob([JSON.stringify({type:'foodlab-palette',name:name,colors:colors},null,2)],{type:'application/json'}),safeFile(name)+'_配色.json');toast('配色已保存，并记住为下次默认')}
 async function importPalette(file){try{var obj=JSON.parse(await readAsText(file));var colors=Array.isArray(obj)?obj:obj.colors;if(!Array.isArray(colors)||!colors.length)throw new Error('格式不对');
-    colors=colors.filter(function(c){return typeof c==='string'}).map(function(c){return (/^#/.test(c)||isGradientPaint(c))?c:'#'+c});if(!colors.length)throw new Error('没有颜色');
+    colors=colors.filter(function(c){return typeof c==='string'}).map(function(c){return isPaintValue(c)?c:'#'+c});if(!colors.length)throw new Error('没有颜色');
     state.chart.palette=colors;ensurePalette(chartGroups().length);rememberPalette(colors);renderProperties();renderChart();toast('配色已导入')}
   catch(err){toast('导入失败：'+(err.message||'格式错误'))}}
 function applyHexString(txt){if(!txt||!txt.trim())return;var m=txt.match(/#[0-9a-fA-F]{3,8}/g)||[];var colors=m.map(function(h){h=h.toLowerCase();return h.length===4?'#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]:h});
   if(colors.length<2){toast('没识别到颜色，示例：#7B95C6,#49C2D9');return}
   state.chart.palette=colors;ensurePalette(chartGroups().length);rememberPalette(colors);renderProperties();renderChart();toast('已应用 '+colors.length+' 个颜色')}
-function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(function(c){return typeof c==='string'&&(/^#/.test(c)||isGradientPaint(c))}),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame),annotations:deep(state.chart.annotations),pieLabelPos:deep(state.chart.pieLabelPos),pieOutLabelPos:deep(state.chart.pieOutLabelPos)};
+function exportStyle(){var s=state.chart.settings||{};var deep=function(x){return x?JSON.parse(JSON.stringify(x)):{}};var payload={type:'foodlab-style',version:2,palette:state.chart.palette.filter(isPaintValue),settings:deep(s),seriesStyles:deep(state.chart.seriesStyles),legend:deep(state.chart.legend),legendFrame:deep(state.chart.legendFrame),annotations:deep(state.chart.annotations),pieLabelPos:deep(state.chart.pieLabelPos),pieOutLabelPos:deep(state.chart.pieOutLabelPos)};
   download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'SimpleSciPlot_图参数.json');toast('图参数已导出（风格类设置，不含数据）')}
 async function importStyle(file){try{var obj=JSON.parse(await readAsText(file));
     if(obj.protocol==='sp1'||(obj.meta&&obj.meta.chartType&&obj.colors&&Array.isArray(obj.colors.series))){
@@ -5792,7 +5881,7 @@ function renderGallerySettings(){
   $('#gallerySettings').innerHTML=common+`<div class="subhead">当前图形</div>`+specific;
   $$('[data-gsetting]').forEach(el=>el.addEventListener('input',()=>{let v=el.type==='checkbox'?el.checked:el.value;if(['range','number'].includes(el.type))v=Number(v);state.gallery.settings[el.dataset.gsetting]=v;if(el.dataset.gsetting==='colorScheme')state.gallery.palette=[...(templates[v]?.colors||templates.foodchem.colors)];if(el.dataset.gsetting==='radarTheme')applyRadarTheme(v);analyzeGalleryData();renderGalleryAnalysis();renderGalleryChart();const out=$(`[data-gout="${el.dataset.gsetting}"]`);if(out)out.textContent=v}));
 }
-function gWrap(label,key,input){return`<div class="field"><label><span>${label}</span><output data-gout="${key}">${esc(state.gallery.settings[key])}</output></label>${input}</div>`}
+function gWrap(label,key,input){return`<div class="field"><label><span>${label}</span><output data-gout="${key}">${esc(paintLabel(state.gallery.settings[key]))}</output></label>${input}</div>`}
 function gText(k,l){return gWrap(l,k,`<input data-gsetting="${k}" type="text" value="${escAttr(state.gallery.settings[k])}">`)}
 function gNumber(k,l,min,max,step){return gWrap(l,k,`<input data-gsetting="${k}" type="number" min="${min}" max="${max}" step="${step}" value="${state.gallery.settings[k]}">`)}
 function gRange(k,l,min,max,step,opt){const extra=opt&&opt.disabled?' disabled title="把「X 轴显示紧凑度」设为「手动范围」后可用"':'';return gWrap(l,k,`<input data-gsetting="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${state.gallery.settings[k]}"${extra}>`)}
@@ -6413,7 +6502,7 @@ function gallerySankey(W,H){
     if(mode==='source'){
       const arr=m.layersArr[n.layer]||[],idx=Math.max(0,arr.indexOf(n)),base=layerColor(idx);
       // 左浅右深：首层用配色原色，下游节点用同一色系加深，和参考图一致。
-      return n.layer===0?base:blendHex(paintSolid(base),'#000000',.4);
+      return n.layer===0?base:blendHex(base,'#000000',.4);
     }
     return layerColor(n.layer);
   };
@@ -6476,9 +6565,9 @@ function gallerySankey(W,H){
   const legend=s.legend&&mode!=='single'?galleryLegend(legendGroups):'';
   return `${gradDefs.length?`<defs>${gradDefs.join('')}</defs>`:''}${linkSvg}${nodeSvg}${labelSvg}${titleSvg}${legend}`;
 }
-function hexRgb(hex){const h=String(hex||'#000000').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return[0,0,0];const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function hexRgb(hex){const h=String(paintSolid(hex)||'#000000').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return[0,0,0];const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}
 function rgbHex(rgb){return'#'+rgb.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('')}
-function blendHex(a,b,t){const A=hexRgb(a),B=hexRgb(b);return rgbHex(A.map((v,i)=>v+(B[i]-v)*clamp(t,0,1)))}
+function blendHex(a,b,t){const tt=clamp(t,0,1);if(tt===0)return a;if(tt===1)return b;const A=hexRgb(a),B=hexRgb(b),color=rgbHex(A.map((v,i)=>v+(B[i]-v)*tt)),pa=isPatternPaint(a),pb=isPatternPaint(b);if(!pa&&!pb)return color;const p=parsePatternPaint(pa&&(!pb||tt<=.5)?a:b);return makePattern(p.type,color,p.fg)}
 function heatColor(v,diagonal=false){const s=state.gallery.settings;if(diagonal)return s.heatmapDiagonalColor||s.heatmapHighColor;const t=clamp((v+1)/2,0,1);return t<=.5?blendHex(s.heatmapLowColor,s.heatmapMidColor,t*2):blendHex(s.heatmapMidColor,s.heatmapHighColor,(t-.5)*2)}
 function heatmapColorBar(W,H){const s=state.gallery.settings;if(!s.heatmapColorBar)return'';const x=s.legendX??120,y=s.legendY??62,horizontal=s.heatmapColorBarOrientation!=='vertical',steps=80;let out=`<g data-gobject="legend" data-gdrag="legend" class="chart-object draggable" transform="translate(${x} ${y})">`;if(horizontal){const w=180,h=14;for(let i=0;i<steps;i++){const v=-1+2*i/(steps-1);out+=`<rect x="${i*w/steps}" y="0" width="${w/steps+0.5}" height="${h}" fill="${heatColor(v)}"/>`}out+=`<rect width="${w}" height="${h}" fill="none" stroke="#58666d" stroke-width=".7"/><text x="0" y="${h+14}" font-size="${Math.max(9,s.legendFontSize-1)}">−1</text><text x="${w/2}" y="${h+14}" text-anchor="middle" font-size="${Math.max(9,s.legendFontSize-1)}">0</text><text x="${w}" y="${h+14}" text-anchor="end" font-size="${Math.max(9,s.legendFontSize-1)}">1</text>`}else{const w=14,h=160;for(let i=0;i<steps;i++){const v=1-2*i/(steps-1);out+=`<rect x="0" y="${i*h/steps}" width="${w}" height="${h/steps+0.5}" fill="${heatColor(v)}"/>`}out+=`<rect width="${w}" height="${h}" fill="none" stroke="#58666d" stroke-width=".7"/><text x="${w+7}" y="9" font-size="${Math.max(9,s.legendFontSize-1)}">1</text><text x="${w+7}" y="${h/2+4}" font-size="${Math.max(9,s.legendFontSize-1)}">0</text><text x="${w+7}" y="${h}" font-size="${Math.max(9,s.legendFontSize-1)}">−1</text>`}return out+'</g>'}
 function clusterVarOrder(corr,vars){
@@ -6522,7 +6611,7 @@ function galleryVolcano(W,H){
   const xTicks=makeTicks(-mx,mx,null,7),yTicks=yb?yb.ticks:makeTicks(0,my,null,6);
   let out=commonAxes(W,H,p,xTicks,yTicks,xMap,yMap,null,null,yb)+galleryLegend(['Up-regulated','Down-regulated','Not significant']);
   if(s.volcanoBgGradient!==false){
-    const mixW=(hex,t)=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex||'').trim());if(!m)return '#eef2f5';return '#'+[1,2,3].map(i=>Math.round(parseInt(m[i],16)+(255-parseInt(m[i],16))*t).toString(16).padStart(2,'0')).join('')};
+    const mixW=(hex,t)=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(paintSolid(hex)||'').trim());if(!m)return '#eef2f5';return '#'+[1,2,3].map(i=>Math.round(parseInt(m[i],16)+(255-parseInt(m[i],16))*t).toString(16).padStart(2,'0')).join('')};
     const down=mixW(getGallerySeriesStyle(1).color,.78),up=mixW(getGallerySeriesStyle(0).color,.78);
     const dir=s.volcanoBgDirection||'vertical',xL=xMap(-fcT),xR=xMap(fcT),op=clamp(Number(s.volcanoBgOpacity)||.9,.05,1),uid='vb'+Math.random().toString(36).slice(2,7);
     const dl=dir==='vertical'?['0','0','0','1']:dir==='horizontal'?['0','0','1','0']:['0','0','1','1'];
@@ -6791,7 +6880,7 @@ function renderComposeSettings(){
   +composeGroup('选中面板',selHtml,true)
   +composeGroup('面板标签',`${composeCheck('labelEnabled','显示 A、B、C、D 标签')}${composeSelect('labelFont','字体',fonts)}${composeRange('labelSize','字号',12,72,1)}${composeSelect('labelWeight','字重',[[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']])}${composeColor('labelColor','颜色')}${composeSelect('labelPosition','位置',[['top-left','左上角'],['top-right','右上角'],['outside-top-left','面板外左上']])}${composeNumber('labelInsetX','水平内缩',-40,80,1)}${composeNumber('labelInsetY','垂直内缩',-40,80,1)}<div class="small-note">显示标签后可直接在画布上拖动 A、B、C、D 到任意位置，无需再用内缩微调。</div>`,false)
   +composeGroup('拼图文字与箭头',composeAnnotationSettingsHtml(fonts),false);
-  $('#composeSettings').innerHTML=html;$$('[data-compose-setting]').forEach(el=>{const fn=ev=>{const k=el.dataset.composeSetting;let v=el.type==='checkbox'?el.checked:el.value;if(['number','range'].includes(el.type)||['columns','rows','dpi'].includes(k))v=Number(v);state.figureBoard[k]=v;if(k==='columns'||k==='rows')ensureComposeGridCapacity();if((k==='columns'||k==='gap')&&state.figureBoard.freeLayout&&state.figureBoard.items.length&&ev.type==='change'){state.figureBoard.freeLayout=false;state.figureBoard.items.forEach(it=>{delete it.free});renderComposeWorkspace();toast('已按新设置重新网格排列');return}renderComposePreviewOnly();const out=el.closest('.field')?.querySelector('output');if(out)out.textContent=state.figureBoard[k]};el.addEventListener('input',fn);el.addEventListener('change',fn)});$('#composePanelColspan')?.addEventListener('change',e=>{const it=state.figureBoard.items[state.figureBoard.selected];if(!it)return;it.colspan=Math.max(1,Math.min(Number(e.target.value)||1,state.figureBoard.columns||2));renderComposePreviewOnly();const out=e.target.closest('.field')?.querySelector('output');if(out)out.textContent=it.colspan});$('#composePanelRowspan')?.addEventListener('change',e=>{const it=state.figureBoard.items[state.figureBoard.selected];if(!it)return;it.rowspan=Math.max(1,Math.min(Number(e.target.value)||1,5));renderComposePreviewOnly();const out=e.target.closest('.field')?.querySelector('output');if(out)out.textContent=it.rowspan});bindComposeAnnotationInputs();$('#composeAutoLayout')?.addEventListener('click',()=>{const fb=state.figureBoard;fb.freeLayout=false;fb.items.forEach(it=>{delete it.free});renderComposeWorkspace()});
+  $('#composeSettings').innerHTML=html;$$('[data-compose-setting]').forEach(el=>{const fn=ev=>{const k=el.dataset.composeSetting;let v=el.type==='checkbox'?el.checked:el.value;if(['number','range'].includes(el.type)||['columns','rows','dpi'].includes(k))v=Number(v);state.figureBoard[k]=v;if(k==='columns'||k==='rows')ensureComposeGridCapacity();if((k==='columns'||k==='gap')&&state.figureBoard.freeLayout&&state.figureBoard.items.length&&ev.type==='change'){state.figureBoard.freeLayout=false;state.figureBoard.items.forEach(it=>{delete it.free});renderComposeWorkspace();toast('已按新设置重新网格排列');return}renderComposePreviewOnly();const out=el.closest('.field')?.querySelector('output');if(out)out.textContent=paintLabel(state.figureBoard[k])};el.addEventListener('input',fn);el.addEventListener('change',fn)});$('#composePanelColspan')?.addEventListener('change',e=>{const it=state.figureBoard.items[state.figureBoard.selected];if(!it)return;it.colspan=Math.max(1,Math.min(Number(e.target.value)||1,state.figureBoard.columns||2));renderComposePreviewOnly();const out=e.target.closest('.field')?.querySelector('output');if(out)out.textContent=it.colspan});$('#composePanelRowspan')?.addEventListener('change',e=>{const it=state.figureBoard.items[state.figureBoard.selected];if(!it)return;it.rowspan=Math.max(1,Math.min(Number(e.target.value)||1,5));renderComposePreviewOnly();const out=e.target.closest('.field')?.querySelector('output');if(out)out.textContent=it.rowspan});bindComposeAnnotationInputs();$('#composeAutoLayout')?.addEventListener('click',()=>{const fb=state.figureBoard;fb.freeLayout=false;fb.items.forEach(it=>{delete it.free});renderComposeWorkspace()});
 }
 function composeAnnotationSettingsHtml(fonts){
   const b=state.figureBoard,ann=selectedComposeAnnotation(),list=b.annotations.map((a,i)=>`<button type="button" class="compose-ann-chip ${a.id===b.selectedAnnotation?'active':''}" data-compose-ann-select="${a.id}">${annotationTypeLabel(a.type)} ${i+1}</button>`).join('');
@@ -6803,7 +6892,7 @@ function composeAnnotationSettingsHtml(fonts){
   }
   return `<div class="object-property-section"><div class="compose-ann-list">${list||'<span class="small-note">暂无标注</span>'}</div>${fields}<div class="annotation-drag-tip">${tip}</div></div>`;
 }
-function composeAnnWrap(k,l,input){const a=selectedComposeAnnotation(),v=a?.[k]??'';return `<div class="field"><label><span>${l}</span><output>${esc(v)}</output></label>${input}</div>`}
+function composeAnnWrap(k,l,input){const a=selectedComposeAnnotation(),v=a?.[k]??'';return `<div class="field"><label><span>${l}</span><output>${esc(paintLabel(v))}</output></label>${input}</div>`}
 function composeAnnText(k,l){const a=selectedComposeAnnotation();return composeAnnWrap(k,l,`<input data-compose-ann-setting="${k}" type="text" value="${escAttr(a?.[k]??'')}">`)}
 function composeAnnNumber(k,l,min,max,step){const a=selectedComposeAnnotation();return composeAnnWrap(k,l,`<input data-compose-ann-setting="${k}" type="number" min="${min}" max="${max}" step="${step}" value="${a?.[k]??''}">`)}
 function composeAnnRange(k,l,min,max,step){const a=selectedComposeAnnotation();return composeAnnWrap(k,l,`<input data-compose-ann-setting="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${a?.[k]??0}">`)}
@@ -6816,7 +6905,7 @@ function bindComposeAnnotationInputs(){
   $('#composeDeleteAnnotation')?.addEventListener('click',()=>{const b=state.figureBoard;b.annotations=b.annotations.filter(a=>a.id!==b.selectedAnnotation);b.selectedAnnotation=b.annotations.at(-1)?.id||null;renderComposeWorkspace()});
 }
 
-function composeWrap(label,key,input){return `<div class="field"><label><span>${label}</span><output>${esc(state.figureBoard[key])}</output></label>${input}</div>`}
+function composeWrap(label,key,input){return `<div class="field"><label><span>${label}</span><output>${esc(paintLabel(state.figureBoard[key]))}</output></label>${input}</div>`}
 function composeNumber(k,l,min,max,step){return composeWrap(l,k,`<input data-compose-setting="${k}" type="number" min="${min}" max="${max}" step="${step}" value="${state.figureBoard[k]}">`)}
 function composeRange(k,l,min,max,step){return composeWrap(l,k,`<input data-compose-setting="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${state.figureBoard[k]}">`)}
 function composeSelect(k,l,opts){return composeWrap(l,k,`<select data-compose-setting="${k}">${opts.map(([v,n])=>`<option value="${v}" ${String(state.figureBoard[k])===String(v)?'selected':''}>${n}</option>`).join('')}</select>`)}
@@ -6922,8 +7011,8 @@ function composeSvgMarkup(interactive=true){
   body+=(b.annotations||[]).map(a=>composeAnnotationSvg(a,interactive)).join('');
   return `<svg id="composeSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${Hf}" viewBox="0 0 ${W} ${Hf}" style="background:${b.background}">${body}</svg>`;
 }
-function exportComposeSvg(){const markup=composeSvgMarkup(false);if(!markup){toast('请先加入至少一张图或图片');return}download(new Blob([markup],{type:'image/svg+xml;charset=utf-8'}),`${safeFile(state.design.experimentName)}_论文拼图.svg`)}
-function exportComposePng(){const markup=composeSvgMarkup(false);if(!markup){toast('请先加入至少一张图或图片');return}const b=state.figureBoard,scale=Math.max(1,Number(b.dpi||300)/96),url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(b.width*scale);c.height=Math.round((b.computedHeight||b.height)*scale);const ctx=c.getContext('2d');ctx.fillStyle=b.background;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(blob=>download(blob,`${safeFile(state.design.experimentName)}_论文拼图_${b.dpi}dpi.png`),'image/png');URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);toast('拼图导出失败，请检查导入图片格式')};img.src=url}
+function exportComposeSvg(){const markup=paintifyHtml(materializeSvgGradients(composeSvgMarkup(false)));if(!markup){toast('请先加入至少一张图或图片');return}download(new Blob([markup],{type:'image/svg+xml;charset=utf-8'}),`${safeFile(state.design.experimentName)}_论文拼图.svg`)}
+function exportComposePng(){const markup=paintifyHtml(materializeSvgGradients(composeSvgMarkup(false)));if(!markup){toast('请先加入至少一张图或图片');return}const b=state.figureBoard,scale=Math.max(1,Number(b.dpi||300)/96),url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(b.width*scale);c.height=Math.round((b.computedHeight||b.height)*scale);const ctx=c.getContext('2d');ctx.fillStyle=paintSolid(b.background);ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(blob=>download(blob,`${safeFile(state.design.experimentName)}_论文拼图_${b.dpi}dpi.png`),'image/png');URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);toast('拼图导出失败，请检查导入图片格式')};img.src=url}
 
 
 // ===== 页面导览（左下角"?"）=====
