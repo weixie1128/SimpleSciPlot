@@ -1850,7 +1850,7 @@
     if(!['full','lower','upper'].includes(s.heatmapTriangle))s.heatmapTriangle='full';
     // Corrplot 与聚类热图分别维护符号、色阶和布局；相关模式支持圆形、方形、数字与混合三角。
     if(s.heatmapMode==='correlation'){
-      if(!['circle','square','lowerCircle','lowerSquare','mixed','number'].includes(s.heatmapCellStyle))s.heatmapCellStyle='lowerCircle';
+      if(!['circle','fullSquare','square','lowerCircle','lowerSquare','mixed','pie','number'].includes(s.heatmapCellStyle))s.heatmapCellStyle='circle';
       if(!['linear','area'].includes(s.heatmapSymbolSizeMode))s.heatmapSymbolSizeMode='linear';
       if(!Number.isFinite(Number(s.heatmapSymbolMaxPct)))s.heatmapSymbolMaxPct=84;
       if(!Number.isFinite(Number(s.heatmapSymbolMinPx)))s.heatmapSymbolMinPx=1.2;
@@ -2019,10 +2019,12 @@
           return gallerySection('Corrplot 单元格符号',[
             gSelect('heatmapCellStyle','单元格符号',[
               ['circle','经典圆形（全矩阵）'],
+              ['fullSquare','经典方块（全矩阵）'],
               ['square','缩放方形（论文矩阵）'],
               ['lowerCircle','下三角圆形 + 上三角数字'],
               ['lowerSquare','下三角方形 + 上三角数字'],
               ['mixed','上三角圆形 + 下三角数字'],
+              ['pie','扇形面积（论文图）'],
               ['number','纯数字矩阵']
             ]),
             gSelect('heatmapSymbolSizeMode','大小映射',[['linear','半径 / 边长 ∝ |r|（沿用经典）'],['area','面积 ∝ |r|（视觉比较更准确）']]),
@@ -2036,7 +2038,7 @@
               ['blank','留空']
             ]),
             '<div class="hint">对角线是自身相关，固定为 r = 1，不参与显著性检验。非对角线的真实 r = 1 仍正常显示。</div>'
-          ])+`<div class="hint">圆形、方形和混合三角共用色阶、数值、星号、标签、网格与字号设置；切换符号不会重置这些美化参数。</div>`;
+          ])+`<div class="hint">圆形、方块、扇形和混合三角共用色阶、数值、星号、标签、网格与字号设置；切换符号不会重置这些美化参数。</div>`;
         }
         return gallerySection('聚类热图整体布局',[
           gSelect('heatmapBeautyStyle','整体布局',[['square','直角矩阵（默认）'],['circular','极坐标环形']])
@@ -2441,7 +2443,7 @@
         if(s.heatmapTriangle!=='full'){if((s.heatmapTriangle==='lower'&&j>i)||(s.heatmapTriangle==='upper'&&j<i))return}
         const value=m.matrix[i]?.[j],p=m.pMatrix?.[i]?.[j],x=x0+j*cellW,yc=y0+i*cellH,gap=Math.min(Number(s.heatmapCellGap)||0,Math.min(cellW,cellH)*.16),isDiag=v===w,style=s.heatmapCellStyle||'square';
         const maxPct=clamp(Number(s.heatmapSymbolMaxPct)||84,40,100)/100,maxD=Math.max(0,Math.min(cellW,cellH)*maxPct-gap),minPx=Math.max(0,Number(s.heatmapSymbolMinPx)||0),sizeMode=s.heatmapSymbolSizeMode||'linear';
-        const diagCircle=style==='circle'||style==='lowerCircle'||style==='mixed',diagMode=s.heatmapDiagonalMode||'number',numFs=Number(s.heatmapValueSize)||10,cx=x+cellW/2,cy=yc+cellH/2;
+        const diagCircle=style==='circle'||style==='lowerCircle'||style==='mixed'||style==='pie',diagMode=s.heatmapDiagonalMode||'number',numFs=Number(s.heatmapValueSize)||10,cx=x+cellW/2,cy=yc+cellH/2;
         // 对角线是自身相关：默认只标 1，任何模式都不参与显著性星号标注。
         if(isDiag){
           const drawDiagShape=diagMode==='shape'||diagMode==='shapeNumber';
@@ -2457,13 +2459,26 @@
           return;
         }
         const color=heatColorScaled(value,m.min,m.center,m.max),cellRgb=hexRgb(color),cellLum=.299*cellRgb[0]+.587*cellRgb[1]+.114*cellRgb[2];
-        // 圆形与方形共用同一大小映射；混合三角由位置决定画符号还是数字。
+        // 圆形、方块、缩放方形与扇形共用同一大小映射；混合三角由位置决定画符号还是数字。
+        const magnitude=clamp(Math.abs(Number(value)||0),0,1);
         const useCircle=style==='circle'||(style==='mixed'&&j>=i)||(style==='lowerCircle'&&j<=i);
-        const useSquare=style==='square'||(style==='lowerSquare'&&j<=i),showShape=useCircle||useSquare;
+        const useFullSquare=style==='fullSquare';
+        const useSquare=style==='square'||(style==='lowerSquare'&&j<=i);
+        const usePie=style==='pie';
+        const showShape=useCircle||useFullSquare||useSquare||usePie;
         if(showShape){
-          const magnitude=clamp(Math.abs(Number(value)||0),0,1),scaled=sizeMode==='area'?Math.sqrt(magnitude):magnitude;
+          const scaled=sizeMode==='area'?Math.sqrt(magnitude):magnitude;
           const size=magnitude>0?Math.min(maxD,Math.max(minPx,maxD*scaled)):0;
-          if(size>0){
+          if(useFullSquare){
+            body+=`<rect x="${x+gap/2}" y="${yc+gap/2}" width="${cellW-gap}" height="${cellH-gap}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+          }else if(usePie){
+            const r=maxD/2;
+            body+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            if(magnitude>0&&r>0){
+              const a1=(-90+magnitude*360)*Math.PI/180,ex=cx+r*Math.cos(a1),ey=cy+r*Math.sin(a1),large=magnitude*360>180?1:0;
+              body+=`<path d="M ${cx} ${cy} L ${cx} ${cy-r} A ${r} ${r} 0 ${large} 1 ${ex} ${ey} Z" fill="${color}"/>`;
+            }
+          }else if(size>0){
             if(useCircle)body+=`<circle cx="${cx}" cy="${cy}" r="${size/2}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
             else body+=`<rect x="${cx-size/2}" y="${cy-size/2}" width="${size}" height="${size}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
           }

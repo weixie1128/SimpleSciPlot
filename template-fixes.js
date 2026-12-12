@@ -848,7 +848,7 @@
             state.gallery.settings.heatmapClusteredDefaultsApplied = false;
             state.gallery.settings.heatmapCorrplotDefaultsApplied = true;
           }
-          state.gallery.settings.heatmapCellStyle = 'lowerCircle';
+          state.gallery.settings.heatmapCellStyle = 'circle';
           state.gallery.settings.heatmapShowStars = true;
         }
         if (mode === 'correlation' && state.gallery.settings.heatmapClusteredDefaultsApplied) {
