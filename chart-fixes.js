@@ -1831,6 +1831,11 @@
       stops:[[0,'#246B73'],[.25,'#8FBFC0'],[.5,'#FFF9E9'],[.75,'#D99A96'],[1,'#8E3145']],
       low:'#246B73',mid:'#FFF9E9',high:'#8E3145',diagonal:'#662232'
     },
+    orangeWhiteCyan: {
+      name:'Orange – White – Cyan（Mantel 论文常用）',
+      stops:[[0,'#D55E00'],[.25,'#F0C08A'],[.5,'#F7F7F7'],[.75,'#9BD8E8'],[1,'#279AC0']],
+      low:'#D55E00',mid:'#F7F7F7',high:'#279AC0',diagonal:'#16789B'
+    },
     custom: {name:'自定义',stops:null,low:null,mid:null,high:null,diagonal:null}
   };
   const GROUP_COLORS=['#3B7A57','#D8892B','#4C78A8','#7A6FA8','#B85C5C','#5C8C8C','#9A7B4F','#65737E'];
@@ -1843,9 +1848,13 @@
     if(!['correlation','euclidean','manhattan'].includes(s.heatmapDistance))s.heatmapDistance='correlation';
     if(!['none','rowZ','columnZ','rowMinMax'].includes(s.heatmapStandardize))s.heatmapStandardize='rowZ';
     if(!['full','lower','upper'].includes(s.heatmapTriangle))s.heatmapTriangle='full';
-    // v0.24.4: 相关性热图（Corrplot）强制圆形 + 星号 + 蓝红——清除历史会话残留的 square / 聚类色阶，任何入口进入相关热图都是论文图3 风格；聚类热图保持方形。
+    // Corrplot 与聚类热图分别维护符号、色阶和布局；相关模式支持圆形、方形、数字与混合三角。
     if(s.heatmapMode==='correlation'){
-      if(!['circle','lowerCircle','mixed','number'].includes(s.heatmapCellStyle))s.heatmapCellStyle='circle';
+      if(!['circle','square','lowerCircle','lowerSquare','mixed','number'].includes(s.heatmapCellStyle))s.heatmapCellStyle='lowerCircle';
+      if(!['linear','area'].includes(s.heatmapSymbolSizeMode))s.heatmapSymbolSizeMode='linear';
+      if(!Number.isFinite(Number(s.heatmapSymbolMaxPct)))s.heatmapSymbolMaxPct=84;
+      if(!Number.isFinite(Number(s.heatmapSymbolMinPx)))s.heatmapSymbolMinPx=1.2;
+      if(!['number','shape','shapeNumber','blank'].includes(s.heatmapDiagonalMode))s.heatmapDiagonalMode='number';
       if(s.heatmapShowStars==null)s.heatmapShowStars=true;
       if(s.heatmapClusteredDefaultsApplied){s.heatmapPalette='blueWhiteRed';s.heatmapScaleMode='auto';s.heatmapCluster='both';s.heatmapClusteredDefaultsApplied=false;}
       s.heatmapShowDendrogram=false;
@@ -2004,10 +2013,33 @@
   gallerySpecificPropertyHtml=function patchedHeatmapPropertyHtml(type,id){
     if(type==='heatmap'){
       const s=ensureHeatmapSciSettings();
-      // v1.9.144：美化板块——方形 / 环形布局切换（方形渲染完全不变）
+      // 美化面板按热图模式分派：Corrplot 不再显示聚类热图的环形布局控件。
       if(id==='heatmap-beauty'){
-        return gallerySection('美化样式',[
-          gSelect('heatmapBeautyStyle','热图样式',[['square','方形（默认）'],['circular','环形（行 = 角度扇区，列 = 同心圆环）']])
+        if(s.heatmapMode==='correlation'){
+          return gallerySection('Corrplot 单元格符号',[
+            gSelect('heatmapCellStyle','单元格符号',[
+              ['circle','经典圆形（全矩阵）'],
+              ['square','缩放方形（论文矩阵）'],
+              ['lowerCircle','下三角圆形 + 上三角数字'],
+              ['lowerSquare','下三角方形 + 上三角数字'],
+              ['mixed','上三角圆形 + 下三角数字'],
+              ['number','纯数字矩阵']
+            ]),
+            gSelect('heatmapSymbolSizeMode','大小映射',[['linear','半径 / 边长 ∝ |r|（沿用经典）'],['area','面积 ∝ |r|（视觉比较更准确）']]),
+            gRange('heatmapSymbolMaxPct','符号最大尺寸（占格子 %）',40,100,1),
+            gRange('heatmapSymbolMinPx','非零符号最小尺寸（px）',0,8,.2)
+          ])+gallerySection('对角线',[
+            gSelect('heatmapDiagonalMode','对角线显示',[
+              ['number','数值 1（默认，不显示星号）'],
+              ['shape','实心符号（不显示星号）'],
+              ['shapeNumber','实心符号 + 数值 1'],
+              ['blank','留空']
+            ]),
+            '<div class="hint">对角线是自身相关，固定为 r = 1，不参与显著性检验。非对角线的真实 r = 1 仍正常显示。</div>'
+          ])+`<div class="hint">圆形、方形和混合三角共用色阶、数值、星号、标签、网格与字号设置；切换符号不会重置这些美化参数。</div>`;
+        }
+        return gallerySection('聚类热图整体布局',[
+          gSelect('heatmapBeautyStyle','整体布局',[['square','直角矩阵（默认）'],['circular','极坐标环形']])
         ])+gallerySection('环形布局',[
           gRange('heatmapCircularInnerRatio','中心留空（%）',5,50,1),
           gRange('heatmapCircularStartAngle','起始旋转角度',0,360,5),
@@ -2031,15 +2063,14 @@
               gSelect('correlationMethod','相关方法',[['pearson','Pearson'],['spearman','Spearman']]),
               gSelect('heatmapCorrelationGroup','样本范围',heatmapCorrelationGroupOptions()),
               gSelect('heatmapTriangle','矩阵显示',[['full','完整矩阵'],['lower','仅下三角'],['upper','仅上三角']])
-            ])+gallerySection('图形样式（Corrplot）',[
-              gSelect('heatmapCellStyle','格子画法',s.heatmapMode==='correlation'?[['circle','圆形（论文常用）'],['lowerCircle','下三角圆形 + 上三角数字'],['mixed','上三角圆形 + 下三角数字'],['number','纯数字']]:[['square','方形色块'],['circle','圆形'],['mixed','上三角圆形 + 下三角数字'],['number','纯数字']]),
+            ])+gallerySection('显著性星号与混合三角',[
               gCheck('heatmapShowStars','显示显著性星号（* ≤0.05 ** ≤0.01 *** ≤0.001）'),
-              gSelect('heatmapStarPosition','星号位置',[['below','圆形下方（论文常用）'],['center','圆内居中'],['inside','数值旁']]),
+              gSelect('heatmapStarPosition','星号位置',[['below','符号下方（论文常用）'],['center','符号内居中'],['inside','数值旁']]),
               gRange('heatmapStarSize','星号大小',6,20,.5),
               gSelect('heatmapStarWeight','星号字重',[['auto','自动（下方 600 / 其他 400）'],[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
               gSelect('heatmapStarColorMode','星号颜色',[['auto','自动（跟随图形或深灰）'],['custom','统一自定义']]),
               ...(s.heatmapStarColorMode==='custom'?[gColor('heatmapStarColor','自定义星号颜色')]:[]),
-              gCheck('heatmapLowerCircleNumber','下三角圆形内显示数字'),
+              gCheck('heatmapLowerCircleNumber','下三角符号内显示数字'),
               gCheck('heatmapUpperNumberStar','上三角数字旁显示星号')
             ])
           : gallerySection('数据标准化',[
@@ -2059,7 +2090,7 @@
               gRange('heatmapDendrogramLineWidth','树线粗细',.35,2,.05),
               gColor('heatmapDendrogramColor','树线颜色')
             ]);
-        const note=`<div class="method-badge"><b>推荐：</b>${s.heatmapMode==='clustered'?'Feature × Sample 数据默认使用 Row Z-score、仅 Feature 聚类、Euclidean + Ward，并保留原始样本顺序；这更接近常见代谢组/挥发性化合物论文热图。':'相关系数固定以 0 为中点；对称矩阵如需聚类，行列使用同一叶序。'} 树状图由真实聚类 merge 结果生成并与单元格中心对齐；行树和列树尺寸独立控制。大矩阵建议使用细灰黑树线、隐藏注释条组名，并按需要调节色彩饱和范围。</div>`;
+        const note=`<div class="method-badge"><b>推荐：</b>${s.heatmapMode==='clustered'?'Feature × Sample 数据默认使用 Row Z-score、仅 Feature 聚类、Euclidean + Ward，并保留原始样本顺序；这更接近常见代谢组/挥发性化合物论文热图。':'相关系数固定以 0 为中点；对角线是自身相关，默认显示 1 且不标星号；对称矩阵如需聚类，行列使用同一叶序。'} 树状图由真实聚类 merge 结果生成并与单元格中心对齐；行树和列树尺寸独立控制。大矩阵建议使用细灰黑树线、隐藏注释条组名，并按需要调节色彩饱和范围。</div>`;
         return statControls+clusterControls+note;
       }
       if(id==='heatmap-colors'){
@@ -2408,23 +2439,45 @@
     rows.forEach((v,i)=>{const y=yCenters[i]+Number(s.heatmapYLabelSize)*.34,labelX=s.heatmapRowLabelSide==='right'?x0+side+8:x0-8,anchor=s.heatmapRowLabelSide==='right'?'start':'end';body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${s.heatmapYLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
       cols.forEach((w,j)=>{
         if(s.heatmapTriangle!=='full'){if((s.heatmapTriangle==='lower'&&j>i)||(s.heatmapTriangle==='upper'&&j<i))return}
-        const value=m.matrix[i]?.[j],p=m.pMatrix?.[i]?.[j],x=x0+j*cellW,yc=y0+i*cellH,gap=Math.min(Number(s.heatmapCellGap)||0,Math.min(cellW,cellH)*.16),isDiag=v===w,color=isDiag?s.heatmapDiagonalColor:heatColorScaled(value,m.min,m.center,m.max),style=s.heatmapCellStyle||'square';
-        // v0.24.0 Corrplot：圆形 / 混合 / 纯数字 + 显著性星号
-        const useCircle=style==='circle'||(style==='mixed'&&j>=i)||(style==='lowerCircle'&&j<=i),showShape=style!=='number'&&(useCircle||style==='square');
-        if(showShape){
-          if(useCircle){const R=Math.abs(value)<=0.02?0:Math.min(Math.max(cellW/2*Math.abs(value),.5),cellW/2-gap/2);if(R>0)body+=`<circle cx="${x+cellW/2}" cy="${yc+cellH/2}" r="${R}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`}
-          else body+=`<rect x="${x+gap/2}" y="${yc+gap/2}" width="${Math.max(0,cellW-gap)}" height="${Math.max(0,cellH-gap)}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+        const value=m.matrix[i]?.[j],p=m.pMatrix?.[i]?.[j],x=x0+j*cellW,yc=y0+i*cellH,gap=Math.min(Number(s.heatmapCellGap)||0,Math.min(cellW,cellH)*.16),isDiag=v===w,style=s.heatmapCellStyle||'square';
+        const maxPct=clamp(Number(s.heatmapSymbolMaxPct)||84,40,100)/100,maxD=Math.max(0,Math.min(cellW,cellH)*maxPct-gap),minPx=Math.max(0,Number(s.heatmapSymbolMinPx)||0),sizeMode=s.heatmapSymbolSizeMode||'linear';
+        const diagCircle=style==='circle'||style==='lowerCircle'||style==='mixed',diagMode=s.heatmapDiagonalMode||'number',numFs=Number(s.heatmapValueSize)||10,cx=x+cellW/2,cy=yc+cellH/2;
+        // 对角线是自身相关：默认只标 1，任何模式都不参与显著性星号标注。
+        if(isDiag){
+          const drawDiagShape=diagMode==='shape'||diagMode==='shapeNumber';
+          if(drawDiagShape&&maxD>0){
+            if(diagCircle)body+=`<circle cx="${cx}" cy="${cy}" r="${maxD/2}" fill="${s.heatmapDiagonalColor}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            else body+=`<rect x="${cx-maxD/2}" y="${cy-maxD/2}" width="${maxD}" height="${maxD}" fill="${s.heatmapDiagonalColor}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+          }
+          if(diagMode==='number'||diagMode==='shapeNumber'){
+            let fill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:'#222';
+            if(diagMode==='shapeNumber'&&s.heatmapValueColorMode!=='custom'){const rgb=hexRgb(s.heatmapDiagonalColor),lum=.299*rgb[0]+.587*rgb[1]+.114*rgb[2];fill=lum<145?'white':'#222'}
+            body+=`<text x="${cx}" y="${cy+numFs*.34}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${fill}">1</text>`;
+          }
+          return;
         }
-        const lowerCircleCell=style==='lowerCircle'&&j<=i;
-        const starText=s.heatmapShowStars&&Number.isFinite(p)&&!((style==='lowerCircle'&&j>i)&&!s.heatmapUpperNumberStar)?hmCorrStars(p):'';
+        const color=heatColorScaled(value,m.min,m.center,m.max),cellRgb=hexRgb(color),cellLum=.299*cellRgb[0]+.587*cellRgb[1]+.114*cellRgb[2];
+        // 圆形与方形共用同一大小映射；混合三角由位置决定画符号还是数字。
+        const useCircle=style==='circle'||(style==='mixed'&&j>=i)||(style==='lowerCircle'&&j<=i);
+        const useSquare=style==='square'||(style==='lowerSquare'&&j<=i),showShape=useCircle||useSquare;
+        if(showShape){
+          const magnitude=clamp(Math.abs(Number(value)||0),0,1),scaled=sizeMode==='area'?Math.sqrt(magnitude):magnitude;
+          const size=magnitude>0?Math.min(maxD,Math.max(minPx,maxD*scaled)):0;
+          if(size>0){
+            if(useCircle)body+=`<circle cx="${cx}" cy="${cy}" r="${size/2}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            else body+=`<rect x="${cx-size/2}" y="${cy-size/2}" width="${size}" height="${size}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+          }
+        }
+        const lowerShapeCell=(style==='lowerCircle'||style==='lowerSquare')&&j<=i;
+        const starText=s.heatmapShowStars&&Number.isFinite(p)&&!(((style==='lowerCircle'||style==='lowerSquare')&&j>i)&&!s.heatmapUpperNumberStar)?hmCorrStars(p):'';
         const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&rows.length<=12&&cols.length<=12);
-        const showNum=showValue&&!((lowerCircleCell&&!s.heatmapLowerCircleNumber)||(style==='mixed'&&j<i));
-        const starFs=Number(s.heatmapStarSize)||Number(s.heatmapValueSize);
+        const showNum=showValue&&!((lowerShapeCell&&!s.heatmapLowerCircleNumber)||(style==='mixed'&&j<i));
+        const starFs=Number(s.heatmapStarSize)||numFs;
         const starBelow=s.heatmapStarPosition==='below'&&starText;
         const starWeight=s.heatmapStarWeight==='auto'?(starBelow?600:400):s.heatmapStarWeight;
-        if(showNum){const rgb=hexRgb(color),lum=.299*rgb[0]+.587*rgb[1]+.114*rgb[2],numFs=Number(s.heatmapValueSize),nt=formatNumber(value,2),nx=x+cellW/2,ny=yc+cellH/2+numFs*.34,nfill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:(showShape&&style!=='number'?(lum<145?'white':'#222'):color);if(starText&&!starBelow){const numW=nt.length*numFs*.62,starX=nx+numW/2+numFs*.4,starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:'#333');body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text><text x="${starX}" y="${ny-numFs*.34+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}else{body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text>`}}
-        else if(starText&&s.heatmapStarPosition!=='below'){const starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:'#222');body+=`<text x="${x+cellW/2}" y="${yc+cellH/2+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}
-        if(starBelow)body+=`<text x="${x+cellW/2}" y="${yc+cellH/2+starFs*1.6}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${s.heatmapStarColorMode==='custom'?s.heatmapStarColor:'#333'}">${starText}</text>`;
+        if(showNum){const nt=formatNumber(value,2),nx=cx,ny=cy+numFs*.34,nfill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:(showShape?(cellLum<145?'white':'#222'):color);if(starText&&!starBelow){const numW=nt.length*numFs*.62,starX=nx+numW/2+numFs*.4,starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:(showShape?(cellLum<145?'white':'#222'):'#333'));body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text><text x="${starX}" y="${ny-numFs*.34+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}else{body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text>`}}
+        else if(starText&&s.heatmapStarPosition!=='below'){const starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:(showShape?(cellLum<145?'white':'#222'):'#222'));body+=`<text x="${cx}" y="${cy+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}
+        if(starBelow)body+=`<text x="${cx}" y="${cy+starFs*1.6}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(showShape?(cellLum<145?'white':'#333'):'#333')}">${starText}</text>`;
       }
       );
     });

@@ -10,7 +10,7 @@
   // 仅在导出/画布层面生效的键；pointSize/opacity/pieBorder* 是“一键同步到各系列”的联动控件。
   var EXEMPT = { dpi: 1, format: 1, exportScale: 1, pointSize: 1, opacity: 1, pieBorderWidth: 1, pieBorderColor: 1 };
   // 需要额外打开才进入渲染分支的数值门槛。
-  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' }, heatmap: { heatmapBeautyStyle: 'circular' }, sankey: { sankeyLinkColorMode: 'single', sankeyNodeFillMode: 'single' } };
+  var PROBE = { volcano: { volcanoTopN: 10 }, radar: { radarBeautyStyle: 'ring', radarRingGridTone: 'neutral' }, heatmap: { heatmapBeautyStyle: 'circular', heatmapMode: 'clustered' }, sankey: { sankeyLinkColorMode: 'single', sankeyNodeFillMode: 'single' } };
 
   function clone(value) {
     try { return structuredClone(value); } catch (e) { return JSON.parse(JSON.stringify(value)); }
@@ -19,14 +19,20 @@
   function panelKeys(type) {
     var keys = new Set(), layers = [];
     try { layers = (typeof galleryStudioLayers === 'function' ? galleryStudioLayers() : []) || []; } catch (e) {}
-    layers.forEach(function (layer) {
-      var id = Array.isArray(layer) ? layer[0] : (layer && (layer.id || layer.key));
-      if (!id) return;
-      var html = '';
-      try { html = gallerySpecificPropertyHtml(type, id) || ''; } catch (e) { return; }
-      var re = /data-gsetting="([^"]+)"/g, m;
-      while ((m = re.exec(html))) keys.add(m[1]);
+    var oldMode = state.gallery.settings.heatmapMode;
+    var modes = type === 'heatmap' ? ['correlation', 'clustered'] : [null];
+    modes.forEach(function (mode) {
+      if (type === 'heatmap') state.gallery.settings.heatmapMode = mode;
+      layers.forEach(function (layer) {
+        var id = Array.isArray(layer) ? layer[0] : (layer && (layer.id || layer.key));
+        if (!id) return;
+        var html = '';
+        try { html = gallerySpecificPropertyHtml(type, id) || ''; } catch (e) { return; }
+        var re = /data-gsetting="([^"]+)"/g, m;
+        while ((m = re.exec(html))) keys.add(m[1]);
+      });
     });
+    if (type === 'heatmap') state.gallery.settings.heatmapMode = oldMode;
     return keys;
   }
 
@@ -43,10 +49,15 @@
       var baseSettings = sandbox.settings;
       var read = new Set();
       // 雷达图要分别跑“经典”和“环状”两遍，取并集，避免样式切换造成的误报。
-      // 热图跑“方形聚类 / 方形相关 / 环形”三遍：相关模式的星号说明和环形美化项
-      // 分别只在对应分支里读取，取并集才不会误报。
+      // 热图分别跑“聚类直角 / Corrplot 圆 / Corrplot 方 / 聚类环形”，
+      // 并取两种模式属性面板的并集，避免模式专属控件漏检或误报。
       var passes = type === 'radar' ? [null, PROBE.radar]
-        : type === 'heatmap' ? [{ heatmapBeautyStyle: 'square', heatmapMode: 'clustered' }, { heatmapBeautyStyle: 'square', heatmapMode: 'correlation' }, PROBE.heatmap]
+        : type === 'heatmap' ? [
+          { heatmapBeautyStyle: 'square', heatmapMode: 'clustered' },
+          { heatmapBeautyStyle: 'square', heatmapMode: 'correlation', heatmapCellStyle: 'lowerCircle', heatmapDiagonalMode: 'number' },
+          { heatmapBeautyStyle: 'square', heatmapMode: 'correlation', heatmapCellStyle: 'square', heatmapDiagonalMode: 'shapeNumber' },
+          PROBE.heatmap
+        ]
         : (PROBE[type] ? [null, PROBE[type]] : [null]);
       passes.forEach(function (extra) {
         var settings = Object.assign({}, baseSettings, extra || {});

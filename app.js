@@ -2552,7 +2552,7 @@ function gallerySpecificLayerIds(type=state.gallery.type){
   const map={
     hist:[['histogram','柱体与分箱']],kde:[['density','密度曲线']],box:[['box-elements','箱体 / 中位线 / 须线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],violin:[['violin-elements','小提琴 / 箱线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],
     scatter:[['regression','拟合线与相关系数'],['method-note','方法说明']],stacked:[['stack-mode','堆叠方式'],['stacked-error','误差棒与数值标注']],pie:[['pie-label','比例标签']],
-    heatmap:[['heatmap-beauty','美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']],
+    heatmap:[['heatmap-beauty',state.gallery.settings.heatmapMode==='correlation'?'Corrplot 美化':'聚类热图美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']],
     sankey:[['sankey-layout','节点布局'],['sankey-links','连线样式'],['sankey-nodes','节点样式'],['sankey-labels','标签与数值'],['method-note','方法说明']]
   };return map[type]||[];
 }
@@ -3099,6 +3099,7 @@ function bindGalleryStudioPropertyInputs(){
     // v1.9.148：切到环形热图时补成行 + 列聚类，保证行树和列树同时出现（可再改回）。
     if(key==='heatmapBeautyStyle'&&v==='circular'&&state.gallery.settings.heatmapCluster==='rows')state.gallery.settings.heatmapCluster='both';
     // v1.9.120：用户手动改过雷达填充/标记后，不再执行旧项目的一次性迁移。
+    if(key==='heatmapMode')renderGalleryStudioLayers();
     if(key==='radarFill')state.gallery.settings.radarDefaultsV120=true;
     if(key==='colorScheme'){
       state.gallery.palette=[...(templates[v]?.colors||templates.foodchem.colors)];
@@ -3128,7 +3129,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=state.gallery.settings[key]);
-    if(['heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapMode','heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
