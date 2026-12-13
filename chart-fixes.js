@@ -2020,12 +2020,7 @@
             gSelect('heatmapCellStyle','单元格符号',[
               ['circle','经典圆形（全矩阵）'],
               ['fullSquare','经典方块（全矩阵）'],
-              ['square','缩放方形（论文矩阵）'],
-              ['lowerCircle','下三角圆形 + 上三角数字'],
-              ['lowerSquare','下三角方形 + 上三角数字'],
-              ['mixed','上三角圆形 + 下三角数字'],
-              ['pie','扇形面积（论文图）'],
-              ['number','纯数字矩阵']
+              ['pie','扇形面积（论文图）']
             ]),
             gSelect('heatmapSymbolSizeMode','大小映射',[['linear','半径 / 边长 ∝ |r|（沿用经典）'],['area','面积 ∝ |r|（视觉比较更准确）']]),
             gRange('heatmapSymbolMaxPct','符号最大尺寸（占格子 %）',40,100,1),
@@ -2038,7 +2033,7 @@
               ['blank','留空']
             ]),
             '<div class="hint">对角线是自身相关，固定为 r = 1，不参与显著性检验。非对角线的真实 r = 1 仍正常显示。</div>'
-          ])+`<div class="hint">圆形、方块、扇形和混合三角共用色阶、数值、星号、标签、网格与字号设置；切换符号不会重置这些美化参数。</div>`;
+          ])+`<div class="hint">圆形、方块和扇形共用色阶、数值、星号、标签、网格与字号设置；切换符号不会重置这些美化参数。</div>`;
         }
         return gallerySection('聚类热图整体布局',[
           gSelect('heatmapBeautyStyle','整体布局',[['square','直角矩阵（默认）'],['circular','极坐标环形']])
