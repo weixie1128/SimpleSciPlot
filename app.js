@@ -665,12 +665,30 @@ const HEATMAP_PALETTES={
 };
 
 const RADAR_THEMES={
-  journal:{name:'Journal gray',grid:'#aeb8bf',spoke:'#7f8b92',inner:'#fbfcfd',outer:'#e6ebee'},
-  amber:{name:'Soft amber',grid:'#c5b89d',spoke:'#9f8f70',inner:'#fffaf0',outer:'#f3ddb0'},
-  rose:{name:'Soft rose',grid:'#c8aebc',spoke:'#9e8794',inner:'#fff8fb',outer:'#f2c4db'},
-  blue:{name:'Soft blue',grid:'#aabcca',spoke:'#7e95a5',inner:'#f8fcff',outer:'#d3e5f2'},
-  green:{name:'Soft green',grid:'#adbdad',spoke:'#809680',inner:'#f9fcf9',outer:'#d9ead9'},
-  lavender:{name:'Soft lavender',grid:'#b8b0c8',spoke:'#8f86a3',inner:'#fbf9fe',outer:'#e2d9f0'}
+  journal:{name:'学术灰',grid:'#aeb8bf',spoke:'#7f8b92',inner:'#fbfcfd',outer:'#e6ebee'},
+  amber:{name:'柔和琥珀',grid:'#c5b89d',spoke:'#9f8f70',inner:'#fffaf0',outer:'#f3ddb0'},
+  rose:{name:'柔和玫瑰',grid:'#c8aebc',spoke:'#9e8794',inner:'#fff8fb',outer:'#f2c4db'},
+  blue:{name:'柔和蓝',grid:'#aabcca',spoke:'#7e95a5',inner:'#f8fcff',outer:'#d3e5f2'},
+  green:{name:'柔和绿',grid:'#adbdad',spoke:'#809680',inner:'#f9fcf9',outer:'#d9ead9'},
+  lavender:{name:'柔和紫',grid:'#b8b0c8',spoke:'#8f86a3',inner:'#fbf9fe',outer:'#e2d9f0'},
+  teal:{name:'青碧',grid:'#a6c2bc',spoke:'#7c9892',inner:'#f7fdfc',outer:'#c8e6e0'},
+  sky:{name:'晴空蓝',grid:'#a9c1d6',spoke:'#7f97ac',inner:'#f7fbff',outer:'#cfe3f7'},
+  mint:{name:'薄荷绿',grid:'#a8c9a8',spoke:'#7e9b7e',inner:'#f8fdf9',outer:'#ccedcc'},
+  sand:{name:'暖沙',grid:'#c9bb9d',spoke:'#a09176',inner:'#fffdf6',outer:'#ecdfc3'},
+  peach:{name:'蜜桃',grid:'#d3b7a4',spoke:'#a88b78',inner:'#fff9f4',outer:'#fbdcc6'},
+  coral:{name:'珊瑚',grid:'#d3aaa4',spoke:'#a87f79',inner:'#fff8f7',outer:'#f8cdc7'},
+  wine:{name:'酒红',grid:'#c4a1a9',spoke:'#98767e',inner:'#fdf7f8',outer:'#e6c3cb'},
+  plum:{name:'梅子',grid:'#b8a7c3',spoke:'#8b7a97',inner:'#fbf8fd',outer:'#ddcce8'},
+  indigo:{name:'靛蓝',grid:'#a9b0cb',spoke:'#7c839e',inner:'#f8f9ff',outer:'#ccd3ee'},
+  ocean:{name:'深海',grid:'#9fbac5',spoke:'#748f9a',inner:'#f6fbfd',outer:'#c2dde8'},
+  olive:{name:'橄榄',grid:'#bbbf9f',spoke:'#8e9275',inner:'#fbfcf6',outer:'#dfe3c3'},
+  moss:{name:'苔绿',grid:'#aebba4',spoke:'#828f78',inner:'#f9fcf7',outer:'#d3e0c8'},
+  copper:{name:'铜棕',grid:'#c6ae98',spoke:'#9a826c',inner:'#fffaf6',outer:'#ecd3bd'},
+  slate:{name:'石板',grid:'#b3bcc2',spoke:'#889298',inner:'#f8fafb',outer:'#d5dde2'},
+  ice:{name:'冰蓝',grid:'#a9c8d1',spoke:'#7e9aa3',inner:'#f7fdfe',outer:'#cdebf4'},
+  dusk:{name:'暮紫',grid:'#b6abc6',spoke:'#8a7f9b',inner:'#f9f7fd',outer:'#dcd2ea'},
+  forest:{name:'森林',grid:'#a9bfb0',spoke:'#7d9486',inner:'#f7fbf8',outer:'#cfe4d6'},
+  clay:{name:'陶土',grid:'#c9b2a6',spoke:'#9d8579',inner:'#fffaf7',outer:'#ebd5c8'}
 };
 
 // 彩色分区环状雷达图的外环配色（每种 12 色，按指标顺序循环）。
@@ -750,7 +768,7 @@ function normalizeTextSettings(){
   // v1.9.120：雷达图数据多边形默认半透明填充、数据点默认实心同系列色。
   // 旧项目没有 radarDefaultsV120 标记，迁移一次；之后保留用户自己的开关与填充选择。
   if(g.radarDefaultsV120!==true){g.radarFill=true;if(state.gallery.seriesStyles&&typeof state.gallery.seriesStyles==='object')Object.values(state.gallery.seriesStyles).forEach(st=>{if(st&&st.markerFill!=='series')st.markerFill='series'});g.radarDefaultsV120=true}else g.radarFill=g.radarFill!==false;
-  g.radarShowMarkers=g.radarShowMarkers!==false;g.radarLevels=Math.max(2,Number(g.radarLevels)||4);g.radarLabelOffset=Number(g.radarLabelOffset??30);g.radarShowTickLabels=g.radarShowTickLabels!==false;g.radarTickDecimals=(g.radarTickDecimals==null||g.radarTickDecimals===''||String(g.radarTickDecimals).toLowerCase()==='auto')?'auto':(Number.isFinite(Number(g.radarTickDecimals))?Number(g.radarTickDecimals):'auto');g.radarTickLabelSize=Number(g.radarTickLabelSize??11);g.radarTickLabelPosition=g.radarTickLabelPosition||'top';g.radarTickLabelOffset=Number(g.radarTickLabelOffset??10);g.radarTheme=g.radarTheme||'rose';g.radarGradientMode=g.radarGradientMode||'radial';g.radarGridColor=g.radarGridColor||'#c8aebc';g.radarSpokeColor=g.radarSpokeColor||'#9e8794';g.radarGridWidth=Number(g.radarGridWidth??.9);g.radarSpokeWidth=Number(g.radarSpokeWidth??1.15);g.radarBandMode='theme-gradient';g.radarSmartHighlight=g.radarSmartHighlight!==false;g.radarHighlightThreshold=0;g.radarHighlightStrength=Number(g.radarHighlightStrength??.24);
+  g.radarShowMarkers=g.radarShowMarkers!==false;g.radarLevels=Math.max(2,Number(g.radarLevels)||4);g.radarLabelOffset=Number(g.radarLabelOffset??30);g.radarShowTickLabels=g.radarShowTickLabels!==false;g.radarTickDecimals=(g.radarTickDecimals==null||g.radarTickDecimals===''||String(g.radarTickDecimals).toLowerCase()==='auto')?'auto':(Number.isFinite(Number(g.radarTickDecimals))?Number(g.radarTickDecimals):'auto');g.radarTickLabelSize=Number(g.radarTickLabelSize??11);g.radarTickLabelPosition=g.radarTickLabelPosition||'top';g.radarTickLabelOffset=Number(g.radarTickLabelOffset??10);g.radarTheme=g.radarTheme||'rose';g.radarGradientMode=g.radarGradientMode||'radial';g.radarBgOpacity=Math.max(.1,Math.min(1,Number(g.radarBgOpacity)||1));g.radarGridColor=g.radarGridColor||'#c8aebc';g.radarSpokeColor=g.radarSpokeColor||'#9e8794';g.radarGridWidth=Number(g.radarGridWidth??.9);g.radarSpokeWidth=Number(g.radarSpokeWidth??1.15);g.radarBandMode='theme-gradient';g.radarSmartHighlight=g.radarSmartHighlight!==false;g.radarHighlightThreshold=0;g.radarHighlightStrength=Number(g.radarHighlightStrength??.24);
   // v1.9.139：彩色分区环状雷达图（美化）默认参数。
   g.radarBeautyStyle=g.radarBeautyStyle||'classic';g.radarRingWidth=Math.max(10,Math.min(60,Number(g.radarRingWidth)||28));g.radarRingPalette=g.radarRingPalette||'macaron';g.radarRingOpacity=Math.max(.15,Math.min(1,Number(g.radarRingOpacity)||.9));g.radarGridShape=g.radarGridShape||'auto';g.radarCircleMarkers=g.radarCircleMarkers!==false;g.radarRingGridTone=g.radarRingGridTone||'neutral';g.radarRingLabelPos=g.radarRingLabelPos||'outside';
   // v1.9.119：旧项目里雷达图可能存着 lineWidth=0（从饼图继承），渲染出来整条多边形线不可见，
@@ -2352,6 +2370,7 @@ function bindChartUi(){
   [['quickTitleVisible','titleVisible'],['quickXTitleVisible','xTitleVisible'],['quickYTitleVisible','yTitleVisible']].forEach(([id,key])=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{const s=state.chart.mode==='gallery'?state.gallery.settings:state.chart.settings;s[key]=el.checked;renderChartStudio()})});
   const radarQuickMap={radarQuickTheme:'radarTheme',radarQuickGradientMode:'radarGradientMode',radarQuickTickSize:'radarTickLabelSize',radarQuickDecimals:'radarTickDecimals',radarQuickTickPosition:'radarTickLabelPosition',radarQuickLabelOffset:'radarLabelOffset'};
   Object.entries(radarQuickMap).forEach(([id,key])=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{if(state.chart.mode!=='gallery'||state.gallery.type!=='radar')return;let v=el.value;if(['radarTickLabelSize','radarLabelOffset'].includes(key))v=Number(v);else if(key==='radarTickDecimals')v=(v==='auto'?'auto':Number(v));state.gallery.settings[key]=v;if(key==='radarTheme')applyRadarTheme(v);state.gallery.selected=(key==='radarTheme'||key==='radarGradientMode')?'radar-bg':key==='radarLabelOffset'?'radar-labels':'radar-ticks';renderGalleryStudioCanvas();renderGalleryStudioProperties();syncGalleryQuickControls();})});
+  $('#radarQuickBgOpacity')?.addEventListener('change',e=>{if(state.chart.mode!=='gallery'||state.gallery.type!=='radar')return;const pct=Number(e.target.value);state.gallery.settings.radarBgOpacity=clamp(Number.isFinite(pct)?pct/100:1,.1,1);state.gallery.selected='radar-bg';renderGalleryStudioCanvas();renderGalleryStudioProperties();syncGalleryQuickControls()});
   $('#radarQuickHighlight')?.addEventListener('change',e=>{if(state.chart.mode!=='gallery'||state.gallery.type!=='radar')return;state.gallery.settings.radarSmartHighlight=e.target.checked;state.gallery.selected='radar-bg';renderGalleryStudioCanvas();renderGalleryStudioProperties();syncGalleryQuickControls()});
 
 }
@@ -2614,10 +2633,18 @@ function setStudioModeUi(mode){
   $('#refreshChart')?.classList.toggle('hidden',mode!=='experiment');
   const select=$('#studioChartTypeSelect');if(select)select.value=state.workflow.chartType;
 }
+function fillRadarThemeOptions(){
+  const sel=$('#radarQuickTheme');if(!sel)return;
+  const entries=Object.entries(RADAR_THEMES);
+  if(sel.options.length!==entries.length||entries.some(([k])=>!sel.querySelector(`option[value="${k}"]`))){
+    const cur=sel.value;sel.innerHTML=entries.map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+    if(entries.some(([k])=>k===cur))sel.value=cur;
+  }
+}
 function syncGalleryQuickControls(){
   const s=state.gallery.settings,isRadar=state.gallery.type==='radar';
   $('#radarQuickBar')?.classList.toggle('hidden',!isRadar);
-  if(isRadar){const radarMap={radarQuickTheme:s.radarTheme,radarQuickGradientMode:s.radarGradientMode,radarQuickTickSize:s.radarTickLabelSize,radarQuickDecimals:String(s.radarTickDecimals),radarQuickTickPosition:s.radarTickLabelPosition,radarQuickLabelOffset:s.radarLabelOffset};Object.entries(radarMap).forEach(([id,v])=>{const el=$('#'+id);if(el&&document.activeElement!==el)el.value=v});const hl=$('#radarQuickHighlight');if(hl)hl.checked=s.radarSmartHighlight!==false;}
+  if(isRadar){fillRadarThemeOptions();const radarMap={radarQuickTheme:s.radarTheme,radarQuickGradientMode:s.radarGradientMode,radarQuickTickSize:s.radarTickLabelSize,radarQuickDecimals:String(s.radarTickDecimals),radarQuickTickPosition:s.radarTickLabelPosition,radarQuickLabelOffset:s.radarLabelOffset};Object.entries(radarMap).forEach(([id,v])=>{const el=$('#'+id);if(el&&document.activeElement!==el)el.value=v});const bo=$('#radarQuickBgOpacity');if(bo&&document.activeElement!==bo)bo.value=Math.round((Number(s.radarBgOpacity)||1)*100);const hl=$('#radarQuickHighlight');if(hl)hl.checked=s.radarSmartHighlight!==false;}
   const map={quickEnglishFont:s.fontEnglish,quickChineseFont:s.fontChinese,quickFontWeight:String(s.globalFontWeight),quickCanvasPreset:s.panelPreset||'custom',quickDpi:String(s.dpi),quickCanvasWidth:s.width,quickCanvasHeight:s.height,quickExportPad:String(state.chart.settings.exportPadding??8)};
   Object.entries(map).forEach(([id,v])=>{const el=$('#'+id);if(el&&document.activeElement!==el)el.value=v});
   [['quickTitleVisible','titleVisible'],['quickXTitleVisible','xTitleVisible'],['quickYTitleVisible','yTitleVisible']].forEach(([id,key])=>{const el=$('#'+id);if(el)el.checked=s[key]!==false});
@@ -2869,7 +2896,7 @@ function gallerySpecificPropertyHtml(type,id){
   if(id==='radar-grid')return gallerySection('数据方向与刻度',[`<div class="field"><button type="button" id="radarTransposeBtn" style="width:100%;padding:8px;border:1px solid #c9d0d4;border-radius:7px;background:#f7f9f8;cursor:pointer;font-size:13px">切换数据方向：组 ↔ 指标</button><div class="small-note" style="color:#8a969c;font-size:11px;margin-top:5px;line-height:1.5">自动识别方向不对时，点一下交换行列。</div></div>`,gCheck('normalize','按指标 0–1 归一化'),gText('radarMin','起始刻度（留空=自动）'),gText('radarMax','结束刻度（留空=自动）'),gRange('radarLevels','分段数',2,8,1)])+gallerySection('网格与放射线',[gRange('radarGridWidth','同心网格粗细',.4,3,.1),gColor('radarGridColor','同心网格颜色'),gRange('radarSpokeWidth','放射线粗细',.4,3,.1),gColor('radarSpokeColor','放射线颜色')])+`<div class="hint">数据方向、刻度和网格线都在这里；刻度数值、轴标签、背景渐变在左侧单独分类。</div>`;
   if(id==='radar-ticks')return gallerySection('刻度数值',[gCheck('radarShowTickLabels','显示同心刻度数值'),gRange('radarTickLabelSize','字号',7,24,1),gSelect('radarTickLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarTickLabelColor','颜色'),gSelect('radarTickDecimals','小数位',[['auto','自动（按分段步长）'],[0,'0 位'],[1,'1 位'],[2,'2 位'],[3,'3 位'],[4,'4 位']]),gSelect('radarTickLabelPosition','数值位置',[['top','顶部轴旁'],['left','左侧'],['right','右侧']]),gRange('radarTickLabelOffset','距网格偏移',0,30,1)])+`<div class="hint">刻度数值默认按分段步长自动保留小数位，也可以手动固定。</div>`;
   if(id==='radar-labels')return gallerySection('轴标签（指标名称）',[gRange('radarLabelSize','字号',8,28,1),gSelect('radarLabelWeight','字重',[[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),gColor('radarLabelColor','颜色'),gRange('radarLabelOffset','与网格的距离',8,70,1)])+`<div class="hint">轴标签是围绕雷达图外圈的指标名称，与内侧的刻度数值分开设置。彩色环模式下：标签在外侧时，该距离从彩色环外缘算起；标签在内侧时，该距离在彩色环宽度内按比例定位。</div>`;
-  if(id==='radar-bg')return gallerySection('渐变背景',[gSelect('radarTheme','渐变色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name])),gSelect('radarGradientMode','渐变方向',[['radial','中心 → 外圈'],['left-right','左 → 右'],['right-left','右 → 左'],['top-bottom','上 → 下'],['bottom-top','下 → 上'],['diag-down','左上 → 右下'],['diag-up','左下 → 右上']]),gCheck('radarSmartHighlight','显示整张雷达图渐变背景')])+`<div class="hint">关闭渐变后使用纯白背景，网格与放射线仍然保留。</div>`;
+  if(id==='radar-bg')return gallerySection('渐变背景',[gSelect('radarTheme','渐变色系',Object.entries(RADAR_THEMES).map(([k,v])=>[k,v.name])),gSelect('radarGradientMode','渐变方向',[['radial','中心 → 外圈'],['left-right','左 → 右'],['right-left','右 → 左'],['top-bottom','上 → 下'],['bottom-top','下 → 上'],['diag-down','左上 → 右下'],['diag-up','左下 → 右上']]),gRange('radarBgOpacity','背景不透明度',.1,1,.05),gCheck('radarSmartHighlight','显示整张雷达图渐变背景')])+`<div class="hint">不透明度越低，渐变背景越淡，深色系也不会压住数据；关闭渐变后使用纯白背景，网格与放射线仍然保留。</div>`;
   if(id==='radar-beauty'){
     const inds=[...new Set((state.gallery.rows||[]).map(r=>r.Indicator).filter(Boolean))],pal=RADAR_RING_PALETTES[s.radarRingPalette]||RADAR_RING_PALETTES.macaron;
     const colorFields=inds.length?inds.map((ind,i)=>{const c=s['radarRingColor'+i]||pal[i%pal.length];return `<div class="field"><label><span>${i+1}. ${esc(ind)}</span><output data-gout="radarRingColor${i}">${esc(c)}</output></label><input data-gsetting="radarRingColor${i}" type="color" value="${c}"></div>`}).join(''):'<div class="hint">导入数据后，可在这里为每个彩色圆环单独选色。</div>';
@@ -6664,13 +6691,14 @@ function galleryRadar(W,H){
   // Users can keep the existing center-to-edge gradient or switch to a directional gradient.
   if(s.radarSmartHighlight!==false&&!ringStyle){
     const mode=s.radarGradientMode||'radial';
+    const bgAlpha=clamp(Number(s.radarBgOpacity)||1,.1,1);
     if(mode==='radial'){
-      const gradientSteps=24;
-      for(let k=gradientSteps;k>=1;k--){
-        const t=k/gradientSteps;
-        const fill=blendHex(theme.inner,theme.outer,Math.pow(t,.90));
-        out+=`<polygon points="${polygonPoints(R*t)}" fill="${fill}" fill-opacity="1" stroke="none"/>`;
-      }
+      // v1.9.174：改用单个 radialGradient 铺满外圈多边形。
+      // 之前是 24 层同心多边形叠色，背景不透明度一旦小于 1 就会越往中心越厚，
+      // 调淡时中心反而先变浓；单层渐变才能让「调淡」真正整体变浅。
+      const gid='radarRadialGradient',mid=blendHex(theme.inner,theme.outer,.55);
+      out+=`<defs><radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${R}"><stop offset="0%" stop-color="${theme.inner}"/><stop offset="55%" stop-color="${mid}"/><stop offset="100%" stop-color="${theme.outer}"/></radialGradient></defs>`;
+      out+=`<polygon points="${polygonPoints(R)}" fill="url(#${gid})" fill-opacity="${bgAlpha}" stroke="none"/>`;
     }else{
       const vectors={
         'left-right':['0%','50%','100%','50%'],
@@ -6684,7 +6712,7 @@ function galleryRadar(W,H){
       const gid=`radarDirectionalGradient_${String(mode).replace(/[^a-z-]/g,'')}`;
       const mid=blendHex(theme.inner,theme.outer,.48);
       out+=`<defs><linearGradient id="${gid}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0%" stop-color="${theme.outer}"/><stop offset="48%" stop-color="${mid}"/><stop offset="100%" stop-color="${theme.inner}"/></linearGradient></defs>`;
-      out+=`<polygon points="${polygonPoints(R)}" fill="url(#${gid})" fill-opacity="1" stroke="none"/>`;
+      out+=`<polygon points="${polygonPoints(R)}" fill="url(#${gid})" fill-opacity="${bgAlpha}" stroke="none"/>`;
     }
   }
   // Draw polygon grids over the background so every ring stays crisp.

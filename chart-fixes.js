@@ -1848,9 +1848,12 @@
     if(!['correlation','euclidean','manhattan'].includes(s.heatmapDistance))s.heatmapDistance='correlation';
     if(!['none','rowZ','columnZ','rowMinMax'].includes(s.heatmapStandardize))s.heatmapStandardize='rowZ';
     if(!['full','lower','upper'].includes(s.heatmapTriangle))s.heatmapTriangle='full';
-    // Corrplot 与聚类热图分别维护符号、色阶和布局；相关模式支持圆形、方形、数字与混合三角。
+    // Corrplot 面板只暴露圆形、方块、扇形；旧会话残留的隐藏样式归一到可见样式，避免继续异常生效。
     if(s.heatmapMode==='correlation'){
-      if(!['circle','fullSquare','square','lowerCircle','lowerSquare','mixed','pie','number'].includes(s.heatmapCellStyle))s.heatmapCellStyle='circle';
+      const corrVisibleStyles={circle:1,fullSquare:1,pie:1};
+      if(!corrVisibleStyles[s.heatmapCellStyle]){
+        s.heatmapCellStyle=(s.heatmapCellStyle==='square'||s.heatmapCellStyle==='lowerSquare')?'fullSquare':'circle';
+      }
       if(!['linear','area'].includes(s.heatmapSymbolSizeMode))s.heatmapSymbolSizeMode='linear';
       if(!Number.isFinite(Number(s.heatmapSymbolMaxPct)))s.heatmapSymbolMaxPct=84;
       if(!Number.isFinite(Number(s.heatmapSymbolMinPx)))s.heatmapSymbolMinPx=1.2;
@@ -2016,12 +2019,7 @@
       // 美化面板按热图模式分派：Corrplot 不再显示聚类热图的环形布局控件。
       if(id==='heatmap-beauty'){
         if(s.heatmapMode==='correlation'){
-          return gallerySection('Corrplot 单元格符号',[
-            gSelect('heatmapCellStyle','单元格符号',[
-              ['circle','经典圆形（全矩阵）'],
-              ['fullSquare','经典方块（全矩阵）'],
-              ['pie','扇形面积（论文图）']
-            ]),
+          return gallerySection('Corrplot 符号大小与对角线',[
             gSelect('heatmapSymbolSizeMode','大小映射',[['linear','半径 / 边长 ∝ |r|（沿用经典）'],['area','面积 ∝ |r|（视觉比较更准确）']]),
             gRange('heatmapSymbolMaxPct','符号最大尺寸（占格子 %）',40,100,1),
             gRange('heatmapSymbolMinPx','非零符号最小尺寸（px）',0,8,.2)
@@ -2060,7 +2058,12 @@
               gSelect('correlationMethod','相关方法',[['pearson','Pearson'],['spearman','Spearman']]),
               gSelect('heatmapCorrelationGroup','样本范围',heatmapCorrelationGroupOptions()),
               gSelect('heatmapTriangle','矩阵显示',[['full','完整矩阵'],['lower','仅下三角'],['upper','仅上三角']])
-            ])+gallerySection('显著性星号与混合三角',[
+            ])+gallerySection('图形样式（Corrplot）',[
+              gSelect('heatmapCellStyle','格子画法',[
+                ['circle','经典圆形'],
+                ['fullSquare','经典方块'],
+                ['pie','扇形面积']
+              ]),
               gCheck('heatmapShowStars','显示显著性星号（* ≤0.05 ** ≤0.01 *** ≤0.001）'),
               gSelect('heatmapStarPosition','星号位置',[['below','符号下方（论文常用）'],['center','符号内居中'],['inside','数值旁']]),
               gRange('heatmapStarSize','星号大小',6,20,.5),
@@ -2461,9 +2464,10 @@
         const useSquare=style==='square'||(style==='lowerSquare'&&j<=i);
         const usePie=style==='pie';
         const showShape=useCircle||useFullSquare||useSquare||usePie;
+        let shapeSize=0;
         if(showShape){
           const scaled=sizeMode==='area'?Math.sqrt(magnitude):magnitude;
-          const size=magnitude>0?Math.min(maxD,Math.max(minPx,maxD*scaled)):0;
+          shapeSize=magnitude>0?Math.min(maxD,Math.max(minPx,maxD*scaled)):0;
           if(useFullSquare){
             body+=`<rect x="${x+gap/2}" y="${yc+gap/2}" width="${cellW-gap}" height="${cellH-gap}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
           }else if(usePie){
@@ -2473,11 +2477,12 @@
               const a1=(-90+magnitude*360)*Math.PI/180,ex=cx+r*Math.cos(a1),ey=cy+r*Math.sin(a1),large=magnitude*360>180?1:0;
               body+=`<path d="M ${cx} ${cy} L ${cx} ${cy-r} A ${r} ${r} 0 ${large} 1 ${ex} ${ey} Z" fill="${color}"/>`;
             }
-          }else if(size>0){
-            if(useCircle)body+=`<circle cx="${cx}" cy="${cy}" r="${size/2}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
-            else body+=`<rect x="${cx-size/2}" y="${cy-size/2}" width="${size}" height="${size}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+          }else if(shapeSize>0){
+            if(useCircle)body+=`<circle cx="${cx}" cy="${cy}" r="${shapeSize/2}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            else body+=`<rect x="${cx-shapeSize/2}" y="${cy-shapeSize/2}" width="${shapeSize}" height="${shapeSize}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
           }
         }
+        const shapeHalf=useFullSquare?Math.min(cellW,cellH)/2-gap/2:usePie?maxD/2:showShape?shapeSize/2:Math.min(cellW,cellH)/2;
         const lowerShapeCell=(style==='lowerCircle'||style==='lowerSquare')&&j<=i;
         const starText=s.heatmapShowStars&&Number.isFinite(p)&&!(((style==='lowerCircle'||style==='lowerSquare')&&j>i)&&!s.heatmapUpperNumberStar)?hmCorrStars(p):'';
         const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&rows.length<=12&&cols.length<=12);
@@ -2485,9 +2490,23 @@
         const starFs=Number(s.heatmapStarSize)||numFs;
         const starBelow=s.heatmapStarPosition==='below'&&starText;
         const starWeight=s.heatmapStarWeight==='auto'?(starBelow?600:400):s.heatmapStarWeight;
-        if(showNum){const nt=formatNumber(value,2),nx=cx,ny=cy+numFs*.34,nfill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:(showShape?(cellLum<145?'white':'#222'):color);if(starText&&!starBelow){const numW=nt.length*numFs*.62,starX=nx+numW/2+numFs*.4,starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:(showShape?(cellLum<145?'white':'#222'):'#333'));body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text><text x="${starX}" y="${ny-numFs*.34+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}else{body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text>`}}
-        else if(starText&&s.heatmapStarPosition!=='below'){const starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:(showShape?(cellLum<145?'white':'#222'):'#222'));body+=`<text x="${cx}" y="${cy+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`}
-        if(starBelow)body+=`<text x="${cx}" y="${cy+starFs*1.6}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(showShape?(cellLum<145?'white':'#333'):'#333')}">${starText}</text>`;
+        const starFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(style==='number'?color:(showShape?(cellLum<145?'white':'#222'):'#222'));
+        const starBelowFill=s.heatmapStarColorMode==='custom'?s.heatmapStarColor:(showShape?(cellLum<145?'white':'#333'):'#333');
+        if(showNum){
+          const nt=formatNumber(value,2),nx=cx,nfill=s.heatmapValueColorMode==='custom'?s.heatmapValueColor:(showShape?(cellLum<145?'white':'#222'):color);
+          const ny=starText&&!starBelow&&s.heatmapStarPosition==='center'?cy-numFs*.18:cy+numFs*.34;
+          body+=`<text x="${nx}" y="${ny}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${nfill}">${nt}</text>`;
+        }
+        if(starText&&!starBelow){
+          if(s.heatmapStarPosition==='inside'&&showNum){
+            const nt=formatNumber(value,2),numW=nt.length*numFs*.62,starX=cx+numW/2+numFs*.4;
+            body+=`<text x="${starX}" y="${cy+starFs*.46}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`;
+          }else{
+            const starY=showNum?cy+numFs*.62:cy+starFs*.34;
+            body+=`<text x="${cx}" y="${starY}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`;
+          }
+        }
+        if(starBelow)body+=`<text x="${cx}" y="${cy+shapeHalf+starFs*1.18}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starBelowFill}">${starText}</text>`;
       }
       );
     });
