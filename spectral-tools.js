@@ -775,9 +775,11 @@
       return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }).join(',')).join('\r\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const safe = name.replace(/[\\/:*?"<>|]/g, '_');
+    if (typeof download === 'function') { download(blob, safe); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = name.replace(/[\\/:*?"<>|]/g, '_');
+    a.href = url; a.download = safe;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }

@@ -1194,7 +1194,7 @@ function downloadTemplateXlsx(){
     ['导入','填写完成后直接导入即可，无需修改任何设置']
   ]);guide['!cols']=[{wch:18},{wch:100}];
   XLSX.utils.book_append_sheet(wb,guide,'Instructions');
-  XLSX.writeFile(wb,`${safeFile(state.design.experimentName)}_${safeFile(state.workflow.chartType)}_matrix_template.xlsx`);toast(spec.autoX?'自动识别变量1的 Excel 模板已生成':'中文矩阵 Excel 模板已生成');
+  downloadWorkbook(wb,`${safeFile(state.design.experimentName)}_${safeFile(state.workflow.chartType)}_matrix_template.xlsx`);toast(spec.autoX?'自动识别变量1的 Excel 模板已生成':'中文矩阵 Excel 模板已生成');
 }
 
 function downloadTemplateCsv(){
@@ -2666,7 +2666,7 @@ function gallerySpecificLayerIds(type=state.gallery.type){
   const map={
     hist:[['histogram','柱体与分箱']],kde:[['density','密度曲线']],box:[['box-elements','箱体 / 中位线 / 须线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],violin:[['violin-elements','小提琴 / 箱线 / 散点'],['significance','显著性比较'],['method-note','方法说明']],
     scatter:[['regression','拟合线与相关系数'],['method-note','方法说明']],stacked:[['stack-mode','堆叠方式'],['stacked-error','误差棒与数值标注']],pie:[['pie-label','比例标签']],
-    heatmap:[['heatmap-beauty',state.gallery.settings.heatmapMode==='correlation'?'Corrplot 美化':'聚类热图美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']],
+    heatmap:[['heatmap-beauty','美化'],['heatmap-algorithm','算法与聚类'],['heatmap-colors','色阶配色'],['heatmap-cells','格子与数值'],['heatmap-labels','行列标签'],['legend','色带图例'],['heatmap-star-note','星号说明'],['method-note','方法说明']],radar:[['radar-beauty','美化'],['radar-grid','数据方向与网格'],['radar-ticks','刻度数值'],['radar-labels','轴标签'],['radar-bg','背景渐变'],['radar-series','数据呈现']],volcano:[['volcano-threshold','阈值与着色'],['volcano-labels','特征名标注'],['method-note','方法说明']],
     sankey:[['sankey-layout','节点布局'],['sankey-links','连线样式'],['sankey-nodes','节点样式'],['sankey-labels','标签与数值'],['method-note','方法说明']]
   };return map[type]||[];
 }
@@ -3213,7 +3213,6 @@ function bindGalleryStudioPropertyInputs(){
     // v1.9.148：切到环形热图时补成行 + 列聚类，保证行树和列树同时出现（可再改回）。
     if(key==='heatmapBeautyStyle'&&v==='circular'&&state.gallery.settings.heatmapCluster==='rows')state.gallery.settings.heatmapCluster='both';
     // v1.9.120：用户手动改过雷达填充/标记后，不再执行旧项目的一次性迁移。
-    if(key==='heatmapMode')renderGalleryStudioLayers();
     if(key==='radarFill')state.gallery.settings.radarDefaultsV120=true;
     if(key==='colorScheme'){
       state.gallery.palette=[...(templates[v]?.colors||templates.foodchem.colors)];
@@ -3243,7 +3242,7 @@ function bindGalleryStudioPropertyInputs(){
       }
     });
     $$(`[data-gout="${key}"]`).forEach(out=>out.textContent=paintLabel(state.gallery.settings[key]));
-    if(['heatmapMode','heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
+    if(['heatmapPalette','heatmapBeautyStyle','radarRingPalette','statMethod','boxQuartileMethod','boxWhiskerMethod','boxWhiskerPercentile','correlationMethod','kdeDisplayMode','kdeBandwidthMode','kdeFillEnabled','kdeShowRug','kdeHistAutoBins','kdeHistEnabled','kdeHistColorMode','scatterFitMode','showRegression','scatterFitBand','scatterStatsColorMode','stackedValueColorMode','stackErrorMode','stackParallelMode','heatmapValueColorMode','heatmapStarColorMode','heatmapGroupLabelColorMode','heatmapShowGroupNames','pieLabelMode','sankeyLinkColorMode','sankeyNodeFillMode'].includes(key))renderGalleryStudioProperties();
   };
   $$('[data-gsetting]').forEach(el=>{el.addEventListener('input',()=>applySetting(el));el.addEventListener('change',()=>applySetting(el))});
   // v1.9.88: 合并后的「怎么标」下拉一次写入标记方式 + 标记内容两个键。
@@ -4859,7 +4858,8 @@ function chartRasterCanvas(cb){
   img.onerror=()=>{URL.revokeObjectURL(url);cb(null);toast('栅格化失败，请改用 SVG 导出')};
   img.src=url;
 }
-function exportPng(){chartRasterCanvas((canvas,meta)=>{if(!canvas)return;canvas.toBlob(b=>{if(b)download(b,`${chartExportFileName()}_${meta.dpi}dpi.png`)},'image/png')})}
+function chartExportDpi(){return state.chart.mode==='gallery'?Number(state.gallery.settings.dpi||300):Number(state.chart.settings.pngDpi||300)}
+function exportPng(){if(!$('#paperSvg')){toast('请先生成图形');return}const name=`${chartExportFileName()}_${chartExportDpi()}dpi.png`,pick=beginSavePicker(name,'image/png');chartRasterCanvas((canvas)=>{if(!canvas)return;canvas.toBlob(b=>{if(b)saveViaPicker(pick,b,name)},'image/png')})}
 // 无压缩 RGB TIFF（期刊通用的无损位图格式）。
 function encodeTiffBlob(canvas,dpi){
   const w=canvas.width,h=canvas.height,src=canvas.getContext('2d').getImageData(0,0,w,h).data,px=new Uint8Array(w*h*3);
@@ -4876,11 +4876,11 @@ function encodeTiffBlob(canvas,dpi){
   u.set(px,pix);
   return new Blob([buf],{type:'image/tiff'});
 }
-function exportTiff(){chartRasterCanvas((canvas,meta)=>{if(!canvas)return;try{download(encodeTiffBlob(canvas,meta.dpi),chartExportFileName()+'.tiff')}catch(_e){toast('TIFF 导出失败')}})}
+function exportTiff(){if(!$('#paperSvg')){toast('请先生成图形');return}const name=chartExportFileName()+'.tiff',pick=beginSavePicker(name,'image/tiff');chartRasterCanvas((canvas,meta)=>{if(!canvas)return;try{saveViaPicker(pick,encodeTiffBlob(canvas,meta.dpi),name)}catch(_e){toast('TIFF 导出失败')}})}
 function canvasToJpegBytes(canvas,quality){return new Promise(resolve=>canvas.toBlob(b=>{if(!b){resolve(null);return}const fr=new FileReader();fr.onload=()=>resolve(new Uint8Array(fr.result));fr.onerror=()=>resolve(null);fr.readAsArrayBuffer(b)},'image/jpeg',quality))}
 // EPS：把高分辨率 JPEG 以 DCTDecode 滤镜嵌入 PostScript（图像数据必须紧跟 colorimage 之后）。
 function encodeEpsBlob(jpeg,w,h){const head=`%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 ${w} ${h}\n%%HiResBoundingBox: 0 0 ${w} ${h}\n%%Creator: SimpleSciPlot Studio\n%%Title: (chart)\n%%EndComments\n%%BeginBinary: ${jpeg.length}\ngsave\n${w} ${h} 8 [${w} 0 0 -${h} 0 ${h}] currentfile /DCTDecode filter false 3 colorimage\n`,tail=`\ngrestore\nshowpage\n%%EndBinary\n%%EOF\n`;return new Blob([head,jpeg,tail],{type:'application/postscript'})}
-function exportEps(){chartRasterCanvas(async(canvas)=>{if(!canvas)return;const bytes=await canvasToJpegBytes(canvas,0.92);if(!bytes){toast('EPS 导出失败');return}download(encodeEpsBlob(bytes,canvas.width,canvas.height),chartExportFileName()+'.eps')})}
+function exportEps(){if(!$('#paperSvg')){toast('请先生成图形');return}const name=chartExportFileName()+'.eps',pick=beginSavePicker(name,'application/postscript');chartRasterCanvas(async(canvas)=>{if(!canvas)return;const bytes=await canvasToJpegBytes(canvas,0.92);if(!bytes){toast('EPS 导出失败');return}saveViaPicker(pick,encodeEpsBlob(bytes,canvas.width,canvas.height),name)})}
 // PDF：单页，页面尺寸按 DPI 换算成 pt，图像以 DCTDecode 嵌入。
 function buildPdfBlob(jpeg,w,h,dpi){
   const d=Math.max(1,dpi||300),pw=Math.round(w*72/d*100)/100,ph=Math.round(h*72/d*100)/100;
@@ -4899,7 +4899,7 @@ function buildPdfBlob(jpeg,w,h,dpi){
   push(enc(table));push(enc(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`));
   return new Blob(chunks,{type:'application/pdf'});
 }
-function exportPdf(){chartRasterCanvas(async(canvas,meta)=>{if(!canvas)return;const bytes=await canvasToJpegBytes(canvas,0.92);if(!bytes){toast('PDF 导出失败');return}download(buildPdfBlob(bytes,canvas.width,canvas.height,meta.dpi),chartExportFileName()+'.pdf')})}
+function exportPdf(){if(!$('#paperSvg')){toast('请先生成图形');return}const name=chartExportFileName()+'.pdf',pick=beginSavePicker(name,'application/pdf');chartRasterCanvas(async(canvas,meta)=>{if(!canvas)return;const bytes=await canvasToJpegBytes(canvas,0.92);if(!bytes){toast('PDF 导出失败');return}saveViaPicker(pick,buildPdfBlob(bytes,canvas.width,canvas.height,meta.dpi),name)})}
 
 /* ===== v1.9.32 综合导出：一个 .docx 内含论文图片 + 原始数据表 + 统计学分析 ===== */
 function bundleXmlEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -5065,13 +5065,15 @@ function buildBundleDocx(png,pxW,pxH,dpi){
   ]);
 }
 async function exportBundle(){
+  if(!$('#paperSvg')){toast('请先生成图形');return}
+  const bundleName=chartExportFileName()+'_综合导出.docx',bundlePick=beginSavePicker(bundleName,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   let shot=null;
   try{shot=await new Promise(res=>{chartRasterCanvas((canvas,meta)=>res(canvas?{canvas,meta}:null))})}catch(_e){shot=null}
   if(!shot){toast('综合导出失败：图形尚未生成');return}
   const png=await new Promise(res=>{shot.canvas.toBlob(b=>{if(!b){res(null);return}Promise.resolve(b.arrayBuffer()).then(x=>res(new Uint8Array(x)),()=>res(null))},'image/png')});
   if(!png||!png.length){toast('综合导出失败：图片编码出错');return}
   try{
-    download(buildBundleDocx(png,shot.canvas.width,shot.canvas.height,(shot.meta&&shot.meta.dpi)||state.chart.settings.pngDpi||300),chartExportFileName()+'_综合导出.docx');
+    saveViaPicker(bundlePick,buildBundleDocx(png,shot.canvas.width,shot.canvas.height,(shot.meta&&shot.meta.dpi)||state.chart.settings.pngDpi||300),bundleName);
     toast('已导出综合文件：论文图片 + 原始数据 + 统计学分析');
   }catch(err){console.error(err);toast('综合导出失败，请重试')}
 }
@@ -5285,7 +5287,31 @@ function axisStepFromSetting(raw){if(raw===null||raw===undefined||String(raw).tr
 function formatNumber(v,d=3){const n=Number(v);if(!Number.isFinite(n))return'—';if(Number(d)<=0)return Math.round(n).toString();return n.toFixed(d).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1')}
 function formatP(p){if(!Number.isFinite(p))return'—';if(p<.001)return'<0.001';return p.toFixed(3)}function formatPText(p){return`p ${p<.001?'< 0.001':`= ${p.toFixed(3)}`}`}
 function darken(hex,amount=.2){const h=hex.replace('#','');if(h.length!==6)return hex;const n=parseInt(h,16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;return'#'+[r,g,b].map(v=>Math.round(v*(1-amount)).toString(16).padStart(2,'0')).join('')}
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1200)}
+// 导出统一走这里：支持“另存为”选目录（Chromium 系浏览器），
+// 其他浏览器或没有用户手势时自动退回浏览器默认下载目录。
+const SSP_SAVE_MIME_EXT={'image/png':'png','image/svg+xml':'svg','image/tiff':'tiff','image/jpeg':'jpg','application/pdf':'pdf','application/postscript':'eps','text/csv':'csv','application/json':'json','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx'};
+function beginSavePicker(name,type){
+  if(typeof window==='undefined'||typeof window.showSaveFilePicker!=='function')return null;
+  const mime=String(type||'').split(';')[0].trim().toLowerCase(),ext=SSP_SAVE_MIME_EXT[mime]||'';
+  const opts={suggestedName:name,id:'simplesciplot-export'};
+  if(ext)opts.types=[{description:'SimpleSciPlot 导出',accept:{[mime]:['.'+ext]}}];
+  try{return window.showSaveFilePicker(opts)}catch(_e){return null}
+}
+function fallbackDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1200)}
+async function saveViaPicker(pending,blob,name){
+  if(pending){
+    let handle=null;
+    try{handle=await pending}catch(err){if(err&&err.name==='AbortError')return true}
+    if(handle){
+      try{const w=await handle.createWritable();await w.write(blob);await w.close();return true}
+      catch(err){if(err&&err.name==='AbortError')return true}
+    }
+  }
+  fallbackDownload(blob,name);return false;
+}
+function download(blob,name){saveViaPicker(beginSavePicker(name,blob&&blob.type),blob,name)}
+// Excel 工作簿同样先转成 Blob 再走统一下载，这样也能选择保存位置。
+function downloadWorkbook(wb,name){try{const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name)}catch(_e){try{XLSX.writeFile(wb,name)}catch(_err){toast('Excel 导出失败')}}}
 function csvCell(v){const s=String(v??'');return/[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
 function safeFile(s){return String(s||'SimpleSciPlot').replace(/[\\/:*?"<>|]/g,'_').trim()||'SimpleSciPlot'}
 function toast(text,duration){const el=$('#toast');el.textContent=text;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),duration||1900)}
@@ -5505,7 +5531,7 @@ function downloadGalleryXlsx(){
   }
   guide['!cols']=[{wch:18},{wch:85}];
   XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.utils.book_append_sheet(wb,guide,'Instructions');
-  XLSX.writeFile(wb,`SimpleSciPlot_${safeFile(workflowChartEnglishLabel(def.id))}_${safeFile(gallerySchemaEnglishName(def.schema))}.xlsx`);toast('图表模板已生成');
+  downloadWorkbook(wb,`SimpleSciPlot_${safeFile(workflowChartEnglishLabel(def.id))}_${safeFile(gallerySchemaEnglishName(def.schema))}.xlsx`);toast('图表模板已生成');
 }
 function downloadGalleryCsv(){
   const def=galleryDef(),schema=gallerySchema(),rows=galleryTemplateRows(),headers=def.id==='radar'?Object.keys(rows[0]||{Group:'Sample'}):(def.id==='stacked'?compositionWideHeaders():schema.columns);
@@ -6756,7 +6782,7 @@ function galleryRadar(W,H){
 }
 
 function exportGallerySvg(){const svg=$('#gallerySvg');if(!svg){toast('请先生成图形');return}download(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),`SimpleSciPlot_${safeFile(galleryDef().name)}.svg`)}
-function exportGalleryPng(){const svg=$('#gallerySvg');if(!svg){toast('请先生成图形');return}const s=state.gallery.settings,scale=Math.max(1,Number(s.dpi||300)/96),xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(s.width*scale);c.height=Math.round(s.height*scale);const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>download(b,`SimpleSciPlot_${safeFile(galleryDef().name)}_${s.dpi}dpi.png`),'image/png');URL.revokeObjectURL(url)};img.src=url}
+function exportGalleryPng(){const svg=$('#gallerySvg');if(!svg){toast('请先生成图形');return}const s=state.gallery.settings,scale=Math.max(1,Number(s.dpi||300)/96),name=`SimpleSciPlot_${safeFile(galleryDef().name)}_${s.dpi}dpi.png`,pick=beginSavePicker(name,'image/png'),xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(s.width*scale);c.height=Math.round(s.height*scale);const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>saveViaPicker(pick,b,name),'image/png');URL.revokeObjectURL(url)};img.src=url}
 
 
 // ===== v0.7.6 论文拼图工作台：平台图表 + 本地图片 =====
@@ -7040,7 +7066,7 @@ function composeSvgMarkup(interactive=true){
   return `<svg id="composeSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${Hf}" viewBox="0 0 ${W} ${Hf}" style="background:${b.background}">${body}</svg>`;
 }
 function exportComposeSvg(){const markup=paintifyHtml(materializeSvgGradients(composeSvgMarkup(false)));if(!markup){toast('请先加入至少一张图或图片');return}download(new Blob([markup],{type:'image/svg+xml;charset=utf-8'}),`${safeFile(state.design.experimentName)}_论文拼图.svg`)}
-function exportComposePng(){const markup=paintifyHtml(materializeSvgGradients(composeSvgMarkup(false)));if(!markup){toast('请先加入至少一张图或图片');return}const b=state.figureBoard,scale=Math.max(1,Number(b.dpi||300)/96),url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(b.width*scale);c.height=Math.round((b.computedHeight||b.height)*scale);const ctx=c.getContext('2d');ctx.fillStyle=paintSolid(b.background);ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(blob=>download(blob,`${safeFile(state.design.experimentName)}_论文拼图_${b.dpi}dpi.png`),'image/png');URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);toast('拼图导出失败，请检查导入图片格式')};img.src=url}
+function exportComposePng(){const markup=paintifyHtml(materializeSvgGradients(composeSvgMarkup(false)));if(!markup){toast('请先加入至少一张图或图片');return}const b=state.figureBoard,scale=Math.max(1,Number(b.dpi||300)/96),name=`${safeFile(state.design.experimentName)}_论文拼图_${b.dpi}dpi.png`,pick=beginSavePicker(name,'image/png'),url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(b.width*scale);c.height=Math.round((b.computedHeight||b.height)*scale);const ctx=c.getContext('2d');ctx.fillStyle=paintSolid(b.background);ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(blob=>saveViaPicker(pick,blob,name),'image/png');URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);toast('拼图导出失败，请检查导入图片格式')};img.src=url}
 
 
 // ===== 页面导览（左下角"?"）=====
