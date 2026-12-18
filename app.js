@@ -59,6 +59,7 @@ function isPatternPaint(v){return typeof v==='string'&&v.slice(0,8)==='pattern:'
 function isPaintValue(v){return typeof v==='string'&&(/^#/.test(v)||isGradientPaint(v)||isPatternPaint(v))}
 function patternColor(v,fallback){return /^#[0-9a-f]{6}$/i.test(String(v||''))?v:fallback}
 function patternInk(bg){const n=parseInt(String(bg||'#ffffff').slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;return .299*r+.587*g+.114*b<150?'#ffffff':'#000000'}
+function patternSolidColor(v){const p=parsePatternPaint(v),n=parseInt(String(p.bg||'#ffffff').slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;return .299*r+.587*g+.114*b<150?p.bg:p.fg}
 function makePattern(type,bg,fg){return `pattern:${PATTERN_PRESET_MAP.has(type)?type:'diagonal'}:${patternColor(bg,'#ffffff')}:${patternColor(fg,'#000000')}`}
 function parsePatternPaint(v){
   const parts=String(v||'').split(':'),type=PATTERN_PRESET_MAP.has(parts[1])?parts[1]:'diagonal';
@@ -3976,7 +3977,7 @@ function renderBar3D(W,H,xvals,gs,colors,b){
     let ePx=0;
     if(hasErr){
       ePx=Math.abs(P(cx,yN(d.mean+d.error),k)[1]-midTop[1]);const cap=s.errorCap/2;
-      const ec=valMode?s.axisColor:(s.errorColorMode==='black'?s.axisColor:r.c);
+      const ec=valMode?s.axisColor:(s.errorColorMode==='black'?s.axisColor:(isPatternPaint(r.c)?patternSolidColor(r.c):r.c));
       out+=`<path data-object="error" data-series="${k}" class="chart-object" d="M${midTop[0].toFixed(1)},${(midTop[1]-ePx).toFixed(1)}V${(midTop[1]+ePx).toFixed(1)}M${(midTop[0]-cap).toFixed(1)},${(midTop[1]-ePx).toFixed(1)}H${(midTop[0]+cap).toFixed(1)}M${(midTop[0]-cap).toFixed(1)},${(midTop[1]+ePx).toFixed(1)}H${(midTop[0]+cap).toFixed(1)}" fill="none" stroke="${ec}" stroke-width="${s.errorWidth}" pointer-events="none"/>`;
     }
     if(s.letters&&d.letter)out+=letterSvg(midTop[0],midTop[1]-ePx-s.letterOffset,d.letter,d.x,d.group);
@@ -4085,7 +4086,7 @@ function renderNormalPlot(W,H,M,plotW,plotH,xvals,gs,colors,b){
       const pts=model.byGroup.get(String(g))||[],c=colors[gi%colors.length],positions=pts.map(d=>{const idx=model.xIndex.get(String(d.x))??0;return{d,xx:xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy:y(d.mean)}}),coords=positions.map(p=>[p.xx,p.yy]);
       if(coords.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${seriesPath(coords)}" fill="none" stroke="${c}" stroke-width="${getSeriesStyle(gi).lineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
       const showErr=s.errorBarVisible!==false;
-      if(showErr&&isLineChart()&&positions.length){let errorPath='';positions.forEach(p=>{const e=Math.abs(y(p.d.mean+p.d.error)-p.yy),cap=s.errorCap/2;errorPath+=`M${p.xx},${p.yy-e}V${p.yy+e}M${p.xx-cap},${p.yy-e}H${p.xx+cap}M${p.xx-cap},${p.yy+e}H${p.xx+cap}`});const errorColor=s.errorColorMode==='black'?s.axisColor:c;out+=`<path data-object="error" data-series="${gi}" class="chart-object" d="${errorPath}" fill="none" stroke="${errorColor}" stroke-width="${s.errorWidth}"/>`}
+      if(showErr&&isLineChart()&&positions.length){let errorPath='';positions.forEach(p=>{const e=Math.abs(y(p.d.mean+p.d.error)-p.yy),cap=s.errorCap/2;errorPath+=`M${p.xx},${p.yy-e}V${p.yy+e}M${p.xx-cap},${p.yy-e}H${p.xx+cap}M${p.xx-cap},${p.yy+e}H${p.xx+cap}`});const errorColor=s.errorColorMode==='black'?s.axisColor:(isPatternPaint(c)?patternSolidColor(c):c);out+=`<path data-object="error" data-series="${gi}" class="chart-object" d="${errorPath}" fill="none" stroke="${errorColor}" stroke-width="${s.errorWidth}"/>`}
       if(seriesMarkersVisible()&&getSeriesStyle(gi).showMarker!==false)positions.forEach(p=>out+=markerSvg(p.xx,p.yy,c,gi));
       if(isLineChart()&&s.letters)positions.forEach(p=>{if(p.d.letter){const e=showErr?Math.abs(y(p.d.mean+p.d.error)-p.yy):0;out+=letterSvg(p.xx,p.yy-e-s.letterOffset,p.d.letter,p.d.x,p.d.group)}});
     });
@@ -4213,7 +4214,7 @@ function sphereMarkerSvg(x,y,r,c,series,shape){
 }
 
 function errorSvg(x,y,e,c,series,clipId=''){
-  const s=state.chart.settings,color=s.errorColorMode==='black'?s.axisColor:c,clip=clipId?` clip-path="url(#${clipId})"`:'';
+  const s=state.chart.settings,raw=s.errorColorMode==='black'?s.axisColor:c,color=isPatternPaint(raw)?patternSolidColor(raw):raw,clip=clipId?` clip-path="url(#${clipId})"`:'';
   return `<g data-object="error" data-series="${series}" class="chart-object" stroke="${color}" stroke-width="${s.errorWidth}"${clip}><line x1="${x}" x2="${x}" y1="${y-e}" y2="${y+e}"/><line x1="${x-s.errorCap/2}" x2="${x+s.errorCap/2}" y1="${y-e}" y2="${y-e}"/><line x1="${x-s.errorCap/2}" x2="${x+s.errorCap/2}" y1="${y+e}" y2="${y+e}"/></g>`;
 }
 function letterSvg(x,y,text,lx,lg){const s=state.chart.settings;return`<text data-object="letters" data-letter-x="${esc(lx)}" data-letter-g="${esc(lg)}" class="chart-object" x="${x}" y="${y}" text-anchor="middle" font-size="${s.letterSize}" font-weight="${s.letterWeight||400}" style="cursor:pointer">${esc(text)}</text>`}
