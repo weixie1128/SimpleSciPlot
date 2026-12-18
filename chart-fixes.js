@@ -1903,6 +1903,8 @@
     if(!['full','lower','upper','none'].includes(s.heatmapShapeRange))s.heatmapShapeRange='full';
     if(!['full','lower','upper','none'].includes(s.heatmapNumberRange))s.heatmapNumberRange='full';
     if(!['full','lower','upper','none'].includes(s.heatmapStarRange))s.heatmapStarRange='full';
+    s.heatmapShapeBorderColor=s.heatmapShapeBorderColor||'#555555';
+    s.heatmapShapeBorderWidth=Number.isFinite(Number(s.heatmapShapeBorderWidth))?clamp(Number(s.heatmapShapeBorderWidth),0,5):.6;
     s.heatmapColorBarStep=Number.isFinite(Number(s.heatmapColorBarStep))?Math.max(.05,Number(s.heatmapColorBarStep)):0.2;
     s.heatmapStarNote=s.heatmapStarNote!==false;
     s.heatmapStarNoteSize=Number.isFinite(Number(s.heatmapStarNoteSize))?Number(s.heatmapStarNoteSize):Math.max(8,Number(s.heatmapValueSize)-1);
@@ -2104,6 +2106,8 @@
                 gSelect('heatmapCellStyle','格子画法',[['square','方形色块'],['circle','圆形'],['mixed','上三角圆形 + 下三角数字'],['number','纯数字']])
               ]),
               ...(s.heatmapMode==='correlation'?[
+                gColor('heatmapShapeBorderColor','图形边框颜色'),
+                gRange('heatmapShapeBorderWidth','图形边框粗细',0,4,.1),
                 gSelect('heatmapNumberRange','数字范围',[['full','全部格子'],['lower','仅下三角'],['upper','仅上三角'],['none','不显示数字']]),
                 gSelect('heatmapStarRange','星号范围',[['full','全部格子'],['lower','仅下三角'],['upper','仅上三角'],['none','不显示星号']])
               ]:[]),
@@ -2483,8 +2487,11 @@
   }
   function correlationHeatmapSvg(W,H,s,m){
     const rows=m.rowLabels,cols=m.colLabels,showDen=s.heatmapShowDendrogram&&s.heatmapCluster!=='none',rowDen=showDen&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both')?Number(s.heatmapRowDendrogramSize):0,colDen=showDen&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both')?Number(s.heatmapColDendrogramSize):0;
-    const leftLabelSpace=s.heatmapRowLabelSide==='left'?Math.min(180,Math.max(75,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):18;
-    const rightLabelSpace=s.heatmapRowLabelSide==='right'?Math.min(200,Math.max(80,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):20;
+    // v1.9.182：单三角显示时标签贴到三角形外缘（上三角：列上 / 行右；下三角：列下 / 行左）。
+    const rowSide=s.heatmapTriangle==='upper'?'right':s.heatmapTriangle==='lower'?'left':(s.heatmapRowLabelSide==='right'?'right':'left');
+    const colBottom=s.heatmapTriangle==='upper'?false:s.heatmapTriangle==='lower'?true:s.heatmapColumnLabelSide==='bottom';
+    const leftLabelSpace=rowSide==='left'?Math.min(180,Math.max(75,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):18;
+    const rightLabelSpace=rowSide==='right'?Math.min(200,Math.max(80,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):20;
     // 美化：Mantel 检验关联网络线。开启时在右侧为来源节点与标签留出空间。
     const mantelCfg=s.heatmapMantelEnabled?{
       wMin:clamp(Number(s.heatmapMantelWidthMin)||1,.3,4),
@@ -2503,10 +2510,10 @@
     const xCenters=cols.map((_,j)=>x0+(j+.5)*cellW),yCenters=rows.map((_,i)=>y0+(i+.5)*cellH);let body='';
     if(showDen&&m.colTree&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,y0-7,colDen-9,'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     if(showDen&&m.rowTree&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-6,rowDen-9,'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
-    if(s.heatmapShowGrid){const gw=Math.min(.6,Number(s.heatmapGridStrokeWidth)||.3),gcol=s.heatmapGridStroke;for(let j=0;j<=cols.length;j++){const gx=x0+j*cellW;body+=`<line x1="${gx}" y1="${y0}" x2="${gx}" y2="${y0+side}" stroke="${gcol}" stroke-width="${gw}"/>`}for(let i=0;i<=rows.length;i++){const gy=y0+i*cellH;body+=`<line x1="${x0}" y1="${gy}" x2="${x0+side}" y2="${gy}" stroke="${gcol}" stroke-width="${gw}"/>`}}
-    const colLabelsBottom=s.heatmapColumnLabelSide==='bottom';cols.forEach((v,j)=>{const x=xCenters[j],y=colLabelsBottom?y0+side+16:y0-10;body+=`<text x="${x}" y="${y}" text-anchor="${colLabelsBottom?'end':'start'}" font-size="${s.heatmapXLabelSize}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" transform="rotate(${-Math.abs(Number(s.heatmapColumnLabelAngle)||0)} ${x} ${y})">${esc(v)}</text>`});
+    if(s.heatmapShowGrid){const gw=Math.min(.6,Number(s.heatmapGridStrokeWidth)||.3),gcol=s.heatmapGridStroke;let gd='';rows.forEach((_,i)=>cols.forEach((_,j)=>{if(s.heatmapTriangle!=='full'&&((s.heatmapTriangle==='lower'&&j>i)||(s.heatmapTriangle==='upper'&&j<i)))return;gd+=`M ${(x0+j*cellW).toFixed(2)} ${(y0+i*cellH).toFixed(2)} h ${cellW.toFixed(2)} v ${cellH.toFixed(2)} h ${(-cellW).toFixed(2)} Z `;}));if(gd)body+=`<path d="${gd.trim()}" fill="none" stroke="${gcol}" stroke-width="${gw}" shape-rendering="crispEdges"/>`;}
+    const colLabelsBottom=colBottom;cols.forEach((v,j)=>{const x=xCenters[j],y=colLabelsBottom?y0+side+16:y0-10;body+=`<text x="${x}" y="${y}" text-anchor="${colLabelsBottom?'end':'start'}" font-size="${s.heatmapXLabelSize}" font-weight="${s.xTickWeight}" fill="${s.xTickColor}" transform="rotate(${-Math.abs(Number(s.heatmapColumnLabelAngle)||0)} ${x} ${y})">${esc(v)}</text>`});
     const hmInRange=(range,i,j)=>range==='full'||(range==='lower'&&j<=i)||(range==='upper'&&j>=i);
-    rows.forEach((v,i)=>{const y=yCenters[i]+Number(s.heatmapYLabelSize)*.34,labelX=s.heatmapRowLabelSide==='right'?x0+side+8:x0-8,anchor=s.heatmapRowLabelSide==='right'?'start':'end';body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${s.heatmapYLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
+    rows.forEach((v,i)=>{const y=yCenters[i]+Number(s.heatmapYLabelSize)*.34,labelX=rowSide==='right'?x0+side+8:x0-8,anchor=rowSide==='right'?'start':'end';body+=`<text x="${labelX}" y="${y}" text-anchor="${anchor}" font-size="${s.heatmapYLabelSize}" font-weight="${s.yTickWeight}" fill="${s.yTickColor}">${esc(v)}</text>`;
       cols.forEach((w,j)=>{
         if(s.heatmapTriangle!=='full'){if((s.heatmapTriangle==='lower'&&j>i)||(s.heatmapTriangle==='upper'&&j<i))return}
         const value=m.matrix[i]?.[j],p=m.pMatrix?.[i]?.[j],x=x0+j*cellW,yc=y0+i*cellH,gap=Math.min(Number(s.heatmapCellGap)||0,Math.min(cellW,cellH)*.16),isDiag=v===w,color=isDiag?s.heatmapDiagonalColor:heatColorScaled(value,m.min,m.center,m.max);
@@ -2515,23 +2522,26 @@
         const hasShape=s.heatmapShapeRange!=='none'&&hmInRange(s.heatmapShapeRange,i,j)&&absV>0.02;
         if(hasShape){
           const shape=s.heatmapCorrShape||'circle';
+          const shapeStroke=s.heatmapShapeBorderColor||'#555555',shapeStrokeW=Number(s.heatmapShapeBorderWidth)||0;
+          const sAttr=`stroke="${shapeStroke}" stroke-width="${shapeStrokeW}"`;
           if(shape==='square'){
             const side=Math.max(1,(Math.min(cellW,cellH)-gap)*absV);
-            body+=`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            body+=`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="${color}" ${sAttr}/>`;
           }else if(shape==='pie'){
             const R=Math.max(1,maxR*.96);
-            if(absV>=.995){body+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;}
+            if(absV>=.995){body+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" ${sAttr}/>`;}
             else{
               const a0=-Math.PI/2,sweep=absV*2*Math.PI,dir=value>=0?1:-1,a1=a0+dir*sweep;
               const p0x=cx+R*Math.cos(a0),p0y=cy+R*Math.sin(a0),p1x=cx+R*Math.cos(a1),p1y=cy+R*Math.sin(a1);
-              body+=`<path d="M ${cx} ${cy} L ${p0x.toFixed(2)} ${p0y.toFixed(2)} A ${R.toFixed(2)} ${R.toFixed(2)} 0 ${sweep>Math.PI?1:0} ${dir>0?1:0} ${p1x.toFixed(2)} ${p1y.toFixed(2)} Z" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+              body+=`<path d="M ${cx} ${cy} L ${p0x.toFixed(2)} ${p0y.toFixed(2)} A ${R.toFixed(2)} ${R.toFixed(2)} 0 ${sweep>Math.PI?1:0} ${dir>0?1:0} ${p1x.toFixed(2)} ${p1y.toFixed(2)} Z" fill="${color}" ${sAttr}/>`;
             }
           }else if(shape==='ring'){
-            const ro=Math.max(1.5,maxR*Math.max(.22,absV)),sw=Math.max(1.1,ro*.42),rr=Math.max(.5,ro-sw/2);
-            body+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(2)}" fill="none" stroke="${color}" stroke-width="${sw.toFixed(2)}"/>`;
+            const ro=Math.max(1.5,maxR*Math.max(.22,absV)),sw=Math.max(1.1,ro*.42),ri=ro-sw;
+            if(ri<.8)body+=`<circle cx="${cx}" cy="${cy}" r="${ro.toFixed(2)}" fill="${color}" ${sAttr}/>`;
+            else body+=`<path d="M ${(cx-ro).toFixed(2)} ${cy.toFixed(2)} a ${ro.toFixed(2)} ${ro.toFixed(2)} 0 1 0 ${(ro*2).toFixed(2)} 0 a ${ro.toFixed(2)} ${ro.toFixed(2)} 0 1 0 ${(-ro*2).toFixed(2)} 0 Z M ${(cx-ri).toFixed(2)} ${cy.toFixed(2)} a ${ri.toFixed(2)} ${ri.toFixed(2)} 0 1 1 ${(ri*2).toFixed(2)} 0 a ${ri.toFixed(2)} ${ri.toFixed(2)} 0 1 1 ${(-ri*2).toFixed(2)} 0 Z" fill="${color}" fill-rule="evenodd" ${sAttr}/>`;
           }else{
             const R=Math.max(.5,maxR*absV);
-            body+=`<circle cx="${cx}" cy="${cy}" r="${R.toFixed(2)}" fill="${color}" stroke="${s.heatmapGridStroke}" stroke-width="${s.heatmapGridStrokeWidth}"/>`;
+            body+=`<circle cx="${cx}" cy="${cy}" r="${R.toFixed(2)}" fill="${color}" ${sAttr}/>`;
           }
         }
         const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&rows.length<=12&&cols.length<=12);
@@ -2587,7 +2597,7 @@
         const sy=syOf.get(e.source),ty=yCenters[e.targetIdx];if(sy==null||ty==null)return'';
         const sx=nodeX-mantelCfg.nodeR-1;
         // 仅下三角时连到对角格（下三角的右边界）；否则连到热图右缘，右侧行标签存在时避开标签区。
-        const tx=s.heatmapTriangle==='lower'?xCenters[e.targetIdx]:(x0+side+(s.heatmapRowLabelSide==='right'?rightLabelSpace:0));
+        const tx=s.heatmapTriangle==='lower'?xCenters[e.targetIdx]:(x0+side+(rowSide==='right'?rightLabelSpace:0));
         const dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy)||1;
         const cx=(sx+tx)/2+(-dy/len)*len*mantelCfg.curvature,cy=(sy+ty)/2+(dx/len)*len*mantelCfg.curvature;
         const w=mantelCfg.wMin+clamp(Math.abs(e.r),0,1)*(mantelCfg.wMax-mantelCfg.wMin);
