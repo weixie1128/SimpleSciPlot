@@ -2039,8 +2039,10 @@
               gSelect('heatmapStarWeight','星号字重',[['auto','自动（下方 600 / 其他 400）'],[300,'细体'],[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']]),
               gSelect('heatmapStarColorMode','星号颜色',[['auto','自动（跟随图形或深灰）'],['custom','统一自定义']]),
               ...(s.heatmapStarColorMode==='custom'?[gColor('heatmapStarColor','自定义星号颜色')]:[]),
-              gCheck('heatmapLowerCircleNumber','下三角圆形内显示数字'),
-              gCheck('heatmapUpperNumberStar','上三角数字旁显示星号')
+              ...(s.heatmapCellStyle==='lowerCircle'?[
+                gCheck('heatmapLowerCircleNumber','下三角圆形内显示数字'),
+                gCheck('heatmapUpperNumberStar','上三角数字旁显示星号')
+              ]:[])
             ])
           : gallerySection('数据标准化',[
               gSelect('heatmapStandardize','标准化',[['rowZ','Row Z-score（推荐）'],['none','不标准化'],['columnZ','Column Z-score'],['rowMinMax','Row 0–1']])
