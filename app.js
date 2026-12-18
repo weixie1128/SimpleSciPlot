@@ -4690,7 +4690,7 @@ function swatchGrid(){
 }
 // 当前系列颜色选择器：点击色块弹出含网格的浮层（原生 color picker 无法定制，故自建浮层）
 function seriesColorPicker(idx){
-  const key=`palette:${idx}`,v=getSettingValue(key),pat=isPatternPaint(v)?parsePatternPaint(v):null,fg=pat?pat.fg:(paintSolid(v)||'#3C5488'),bg=pat?pat.bg:'#ffffff';
+  const key=`palette:${idx}`,v=getSettingValue(key),pat=isPatternPaint(v)?parsePatternPaint(v):null,base=patternColor(pat?pat.bg:paintSolid(v)||'#3C5488','#3C5488'),fg=pat?pat.fg:patternInk(base),bg=base;
   return `<div class="color-picker" data-picker="${key}">
     <div class="field"><label><span>当前系列颜色</span><output data-out="${key}">${displaySetting(key)}</output></label>
       <button type="button" class="color-trigger" data-color-trigger="${key}" style="background:${paintCss(v)}" title="点击选色或渐变色" aria-label="点击选色"></button></div>
