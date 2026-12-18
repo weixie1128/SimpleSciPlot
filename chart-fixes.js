@@ -2419,7 +2419,7 @@
         const starText=s.heatmapShowStars&&Number.isFinite(p)&&!isDiag&&!((style==='lowerCircle'&&j>i)&&!s.heatmapUpperNumberStar)?hmCorrStars(p):'';
         const showValue=s.heatmapValueMode==='always'||(s.heatmapValueMode==='auto'&&rows.length<=12&&cols.length<=12);
         // 对角线是自身相关，固定为 1，不显示显著性星号。
-        const showNum=isDiag||(showValue&&!((lowerCircleCell&&!s.heatmapLowerCircleNumber)||(style==='mixed'&&j<i)));
+        const showNum=isDiag||(showValue&&!((lowerCircleCell&&!s.heatmapLowerCircleNumber)||(style==='mixed'&&j>=i)));
         const starFs=Number(s.heatmapStarSize)||Number(s.heatmapValueSize);
         const starBelow=s.heatmapStarPosition==='below'&&starText;
         const starWeight=s.heatmapStarWeight==='auto'?(starBelow?600:400):s.heatmapStarWeight;
