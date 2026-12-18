@@ -2546,19 +2546,22 @@
         const starPos=s.heatmapStarPosition==='below'?'below':'center';
         const starWeight=s.heatmapStarWeight==='auto'?(starPos==='below'?600:400):s.heatmapStarWeight;
         const nt=formatNumber(value,2);
+        // 星号（*）字形在字框里本身偏上：基线需比数字多下移约 0.24em 才能视觉居中。
+        const starBaseCenter=starFs*.58;
         if(showNum&&starText){
           if(starPos==='center'){
             const total=(numFs+starFs)*.92+Math.max(1,starFs*.12);
-            const nb=cy-total/2+numFs*.46+numFs*.34,sb=cy+total/2-starFs*.46+starFs*.34;
+            const numCenter=cy-total/2+numFs*.5,starCenter=cy+total/2-starFs*.5;
+            const nb=numCenter+numFs*.34,sb=starCenter+starBaseCenter;
             body+=`<text x="${cx}" y="${nb.toFixed(2)}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${numFill}">${nt}</text><text x="${cx}" y="${sb.toFixed(2)}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`;
           }else{
-            const nb=cy-starFs*.35+numFs*.34,sb=Math.min(yc+cellH-starFs*.32,nb+numFs*.95);
+            const nb=cy-starFs*.30+numFs*.34,sb=Math.min(yc+cellH+starFs*.39-2,nb+numFs*.96+starFs*.12);
             body+=`<text x="${cx}" y="${nb.toFixed(2)}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${numFill}">${nt}</text><text x="${cx}" y="${sb.toFixed(2)}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`;
           }
         }else if(showNum){
           body+=`<text x="${cx}" y="${(cy+numFs*.34).toFixed(2)}" text-anchor="middle" font-size="${numFs}" font-weight="${s.heatmapValueWeight}" fill="${numFill}">${nt}</text>`;
         }else if(starText){
-          const sb=starPos==='below'?yc+cellH-starFs*.32:cy+starFs*.34;
+          const sb=starPos==='below'?(yc+cellH+starFs*.39-2):(cy+starBaseCenter);
           body+=`<text x="${cx}" y="${sb.toFixed(2)}" text-anchor="middle" font-size="${starFs}" font-weight="${starWeight}" fill="${starFill}">${starText}</text>`;
         }
       }
