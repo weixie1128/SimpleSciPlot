@@ -1888,6 +1888,22 @@
     s.heatmapStarNoteWeight=Number.isFinite(Number(s.heatmapStarNoteWeight))?Number(s.heatmapStarNoteWeight):400;
     s.heatmapColorBarTextColor=s.heatmapColorBarTextColor||'#000000';
     s.heatmapColorBarTextWeight=Number.isFinite(Number(s.heatmapColorBarTextWeight))?Number(s.heatmapColorBarTextWeight):400;
+    // 气泡热图「美化」：Mantel 检验关联网络线。数据模板不变，Mantel 结果在美化面板填写。
+    s.heatmapMantelEnabled=s.heatmapMantelEnabled===true;
+    s.heatmapMantelTable=typeof s.heatmapMantelTable==='string'?s.heatmapMantelTable:'';
+    s.heatmapMantelWidthMin=clamp(Number.isFinite(Number(s.heatmapMantelWidthMin))?Number(s.heatmapMantelWidthMin):1,.3,4);
+    s.heatmapMantelWidthMax=clamp(Number.isFinite(Number(s.heatmapMantelWidthMax))?Number(s.heatmapMantelWidthMax):6,1,12);
+    if(s.heatmapMantelWidthMax<s.heatmapMantelWidthMin)s.heatmapMantelWidthMax=s.heatmapMantelWidthMin;
+    s.heatmapMantelOpacity=clamp(Number.isFinite(Number(s.heatmapMantelOpacity))?Number(s.heatmapMantelOpacity):.9,.1,1);
+    s.heatmapMantelCurvature=clamp(Number.isFinite(Number(s.heatmapMantelCurvature))?Number(s.heatmapMantelCurvature):.25,-.8,.8);
+    s.heatmapMantelNodeSize=clamp(Number.isFinite(Number(s.heatmapMantelNodeSize))?Number(s.heatmapMantelNodeSize):6,3,14);
+    s.heatmapMantelLabelSize=clamp(Number.isFinite(Number(s.heatmapMantelLabelSize))?Number(s.heatmapMantelLabelSize):10,7,16);
+    if(!['by-p','by-r','single'].includes(s.heatmapMantelColorMode))s.heatmapMantelColorMode='by-p';
+    s.heatmapMantelColor1=s.heatmapMantelColor1||'#D7191C';
+    s.heatmapMantelColor2=s.heatmapMantelColor2||'#FDAE61';
+    s.heatmapMantelColor3=s.heatmapMantelColor3||'#1A9641';
+    s.heatmapMantelColorNs=s.heatmapMantelColorNs||'#9AA0A6';
+    s.heatmapMantelSingleColor=s.heatmapMantelSingleColor||'#444444';
     s.heatmapGroupLabelSize=Number.isFinite(Number(s.heatmapGroupLabelSize))?Number(s.heatmapGroupLabelSize):10;
     s.heatmapGroupLabelWeight=Number.isFinite(Number(s.heatmapGroupLabelWeight))?Number(s.heatmapGroupLabelWeight):600;
     if(!['series','custom'].includes(s.heatmapGroupLabelColorMode))s.heatmapGroupLabelColorMode='series';
@@ -2004,7 +2020,28 @@
   gallerySpecificPropertyHtml=function patchedHeatmapPropertyHtml(type,id){
     if(type==='heatmap'){
       const s=ensureHeatmapSciSettings();
-      // v1.9.144：美化板块——方形 / 环形布局切换（方形渲染完全不变）
+      // v1.9.179：气泡热图（相关矩阵）的「美化」改为 Mantel 检验关联网络线；聚类热图保留方形/环形美化。
+      if(id==='heatmap-beauty'&&s.heatmapMode==='correlation'){
+        const mantelTable=String(s.heatmapMantelTable||'');
+        return gallerySection('Mantel 检验关联网络线',[
+          gCheck('heatmapMantelEnabled','显示 Mantel 检验关联网络线'),
+          `<div class="field"><label><span>Mantel 检验结果（每行：来源, 目标变量, r, p）</span></label><textarea data-mantel-table rows="5" spellcheck="false" placeholder="每行一条：来源, 目标变量, Mantel r, p 值&#10;例：微生物群落, X_A, 0.62, 0.001&#10;    微生物群落, RDS, -0.48, 0.012" style="width:100%;min-height:104px;font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.5;padding:8px;border:1px solid #c8d2ce;border-radius:6px;box-sizing:border-box;resize:vertical">${esc(mantelTable)}</textarea><div class="hint">来源节点会显示在热图右侧，目标变量必须与热图行/列名一致；支持逗号、制表符或分号分隔（变量名含空格时请用逗号/制表符）。数据模板不改，Mantel 结果直接填在这里。</div></div>`,
+          gRange('heatmapMantelWidthMin','最细线宽（|r| = 0）',.3,4,.1),
+          gRange('heatmapMantelWidthMax','最粗线宽（|r| = 1）',1,12,.5),
+          gRange('heatmapMantelOpacity','连线不透明度',.1,1,.05),
+          gRange('heatmapMantelCurvature','连线弯曲度（负值反向）',-.8,.8,.05),
+          gRange('heatmapMantelNodeSize','来源节点大小',3,14,.5),
+          gRange('heatmapMantelLabelSize','来源标签字号',7,16,.5),
+          gSelect('heatmapMantelColorMode','连线颜色',[['by-p','按 p 值显著性分级'],['by-r','按 Mantel r 蓝–红渐变'],['single','统一颜色']]),
+          ...(s.heatmapMantelColorMode==='single'?[gColor('heatmapMantelSingleColor','统一颜色')]:[
+            gColor('heatmapMantelColor1','p < 0.001 颜色'),
+            gColor('heatmapMantelColor2','p < 0.01 颜色'),
+            gColor('heatmapMantelColor3','p < 0.05 颜色'),
+            gColor('heatmapMantelColorNs','p ≥ 0.05 颜色')
+          ])
+        ])+`<div class="hint">线宽按 |Mantel r| 从最细到最粗线性映射；曲线从右侧来源节点连到对应热图变量行。关闭开关或留空表格时热图保持原样。</div>`;
+      }
+      // v1.9.144：聚类热图美化——方形 / 环形布局切换（方形渲染完全不变）
       if(id==='heatmap-beauty'){
         return gallerySection('美化样式',[
           gSelect('heatmapBeautyStyle','热图样式',[['square','方形（默认）'],['circular','环形（行 = 角度扇区，列 = 同心圆环）']])
@@ -2284,6 +2321,20 @@
     return 2*(1-hmTCdf(t,df));
   }
   function hmCorrStars(p){return p<=.001?'***':p<=.01?'**':p<=.05?'*':''}
+  // 解析美化面板里填写的 Mantel 检验结果：每行「来源, 目标变量, r, p」。
+  function hmMantelEdges(s,rowLabels){
+    const idx=new Map((rowLabels||[]).map((r,i)=>[String(r).trim().toLowerCase(),i]));
+    const edges=[];
+    String(s.heatmapMantelTable||'').split(/\r?\n/).forEach(line=>{
+      const t=line.trim();if(!t||t.startsWith('#'))return;
+      const parts=(/[,\t;，]/.test(t)?t.split(/[,\t;，]+/):t.split(/\s+/)).map(x=>x.trim()).filter(Boolean);
+      if(parts.length<4)return;
+      const ri=idx.get(parts[1].toLowerCase());if(ri==null)return;
+      const r=Number(parts[2]),p=Number(parts[3]);if(!Number.isFinite(r))return;
+      edges.push({source:parts[0],targetIdx:ri,r,p:Number.isFinite(p)?clamp(p,0,1):1});
+    });
+    return edges;
+  }
   function heatmapModel(){
     const s=ensureHeatmapSciSettings(),a=state.gallery.analysis;
     if(s.heatmapMode==='correlation'){
@@ -2401,7 +2452,21 @@
     const rows=m.rowLabels,cols=m.colLabels,showDen=s.heatmapShowDendrogram&&s.heatmapCluster!=='none',rowDen=showDen&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both')?Number(s.heatmapRowDendrogramSize):0,colDen=showDen&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both')?Number(s.heatmapColDendrogramSize):0;
     const leftLabelSpace=s.heatmapRowLabelSide==='left'?Math.min(180,Math.max(75,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):18;
     const rightLabelSpace=s.heatmapRowLabelSide==='right'?Math.min(200,Math.max(80,Math.max(...rows.map(x=>String(x).length))*Number(s.heatmapYLabelSize)*.55)):20;
-        const rawX0=42+leftLabelSpace+rowDen,baseY0=48+colDen+54,maxW=Math.max(100,W-rawX0-rightLabelSpace-95),maxH=Math.max(100,H-baseY0-80),side=Math.min(maxW,maxH),x0=Math.max(rawX0,Math.min((W-70-side)/2,W-70-side)),y0=Math.max(baseY0,(H-80-side)/2),cellW=side/cols.length,cellH=side/rows.length;
+    // 美化：Mantel 检验关联网络线。开启时在右侧为来源节点与标签留出空间。
+    const mantelCfg=s.heatmapMantelEnabled?{
+      wMin:clamp(Number(s.heatmapMantelWidthMin)||1,.3,4),
+      wMax:clamp(Number(s.heatmapMantelWidthMax)||6,1,12),
+      opacity:clamp(Number(s.heatmapMantelOpacity)||.9,.1,1),
+      curvature:clamp(Number.isFinite(Number(s.heatmapMantelCurvature))?Number(s.heatmapMantelCurvature):.25,-.8,.8),
+      nodeR:clamp(Number(s.heatmapMantelNodeSize)||6,3,14),
+      labelSize:clamp(Number(s.heatmapMantelLabelSize)||10,7,16),
+      mode:s.heatmapMantelColorMode||'by-p',
+      c1:s.heatmapMantelColor1||'#D7191C',c2:s.heatmapMantelColor2||'#FDAE61',c3:s.heatmapMantelColor3||'#1A9641',cns:s.heatmapMantelColorNs||'#9AA0A6',single:s.heatmapMantelSingleColor||'#444444'
+    }:null;
+    const mantelEdges=mantelCfg?hmMantelEdges(s,rows):[];
+    const mantelSources=[...new Set(mantelEdges.map(e=>e.source))];
+    const mantelSpace=mantelEdges.length?Math.min(260,Math.max(130,mantelCfg.labelSize*Math.max(...mantelSources.map(n=>[...String(n)].reduce((w,ch)=>w+(/[\u4e00-\u9fff]/.test(ch)?1:.58),0)))+mantelCfg.nodeR*2+48)):0;
+    const rawX0=42+leftLabelSpace+rowDen,baseY0=48+colDen+54,maxW=Math.max(100,W-rawX0-rightLabelSpace-95-mantelSpace),maxH=Math.max(100,H-baseY0-80),side=Math.min(maxW,maxH),x0=Math.max(rawX0,Math.min((W-70-mantelSpace-side)/2,W-70-mantelSpace-side)),y0=Math.max(baseY0,(H-80-side)/2),cellW=side/cols.length,cellH=side/rows.length;
     const xCenters=cols.map((_,j)=>x0+(j+.5)*cellW),yCenters=rows.map((_,i)=>y0+(i+.5)*cellH);let body='';
     if(showDen&&m.colTree&&(s.heatmapCluster==='cols'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.colTree,cols,xCenters,y0-7,colDen-9,'top',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
     if(showDen&&m.rowTree&&(s.heatmapCluster==='rows'||s.heatmapCluster==='both'))body+=`<g data-gobject="heatmap-algorithm" class="chart-object">${dendrogramSvg(m.rowTree,rows,yCenters,x0-6,rowDen-9,'left',s.heatmapDendrogramColor,s.heatmapDendrogramLineWidth)}</g>`;
@@ -2438,7 +2503,32 @@
       const noteY=s.heatmapStarNoteY!=null?Number(s.heatmapStarNoteY):(colLabelsBottom?y0+side+18+Number(s.heatmapXLabelSize)*1.35+noteFs:y0+side+14);
       body+=`<text x="${noteX}" y="${noteY}" font-size="${noteFs}" font-weight="${s.heatmapStarNoteWeight}" fill="${s.heatmapStarNoteColor}" data-gobject="heatmap-star-note" data-gdrag="heatmapStarNote" class="chart-object draggable" style="cursor:grab">* p≤0.05, ** p≤0.01, *** p≤0.001</text>`;
     }
-    return `<g data-gobject="heatmap-cells" class="chart-object">${body}</g>${heatmapColorBar(W,H,m)}`;
+    let mantelSvg='';
+    if(mantelEdges.length){
+      const startX=x0+side+rightLabelSpace,nodeX=startX+mantelSpace*.42;
+      const syOf=new Map(mantelSources.map((name,k)=>[name,mantelSources.length===1?y0+side*.5:y0+side*(.12+.76*k/(mantelSources.length-1))]));
+      const colorFor=e=>{
+        if(mantelCfg.mode==='single')return mantelCfg.single;
+        if(mantelCfg.mode==='by-r'){const t=Math.max(.15,clamp(Math.abs(e.r),0,1));return e.r>=0?blendHex('#F2F2F2','#C0392B',t):blendHex('#F2F2F2','#2471A3',t)}
+        return e.p<.001?mantelCfg.c1:e.p<.01?mantelCfg.c2:e.p<.05?mantelCfg.c3:mantelCfg.cns;
+      };
+      const lines=mantelEdges.map(e=>{
+        const sy=syOf.get(e.source),ty=yCenters[e.targetIdx];if(sy==null||ty==null)return'';
+        const sx=nodeX-mantelCfg.nodeR-1;
+        // 仅下三角时连到对角格（下三角的右边界）；否则连到热图右缘，右侧行标签存在时避开标签区。
+        const tx=s.heatmapTriangle==='lower'?xCenters[e.targetIdx]:(x0+side+(s.heatmapRowLabelSide==='right'?rightLabelSpace:0));
+        const dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy)||1;
+        const cx=(sx+tx)/2+(-dy/len)*len*mantelCfg.curvature,cy=(sy+ty)/2+(dx/len)*len*mantelCfg.curvature;
+        const w=mantelCfg.wMin+clamp(Math.abs(e.r),0,1)*(mantelCfg.wMax-mantelCfg.wMin);
+        return `<path d="M ${sx.toFixed(2)} ${sy.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)}" fill="none" stroke="${colorFor(e)}" stroke-width="${w.toFixed(2)}" stroke-opacity="${mantelCfg.opacity}" stroke-linecap="round"/>`;
+      }).join('');
+      const nodes=mantelSources.map((name,k)=>{
+        const sy=syOf.get(name),col=GROUP_COLORS[k%GROUP_COLORS.length];
+        return `<circle cx="${nodeX.toFixed(2)}" cy="${sy.toFixed(2)}" r="${mantelCfg.nodeR}" fill="#ffffff" stroke="${col}" stroke-width="1.8"/><text x="${(nodeX+mantelCfg.nodeR+5).toFixed(2)}" y="${(sy+mantelCfg.labelSize*.34).toFixed(2)}" font-size="${mantelCfg.labelSize}" font-weight="${s.heatmapValueWeight||400}" fill="${s.yTickColor||'#222'}">${esc(name)}</text>`;
+      }).join('');
+      mantelSvg=`<g data-gobject="heatmap-beauty" class="chart-object">${lines}${nodes}</g>`;
+    }
+    return `<g data-gobject="heatmap-cells" class="chart-object">${body}</g>${mantelSvg}${heatmapColorBar(W,H,m)}`;
   }
   /* ===== v1.9.147 环形聚类热图（弯成圆弧，不闭合成整圆） =====
    * 复用 heatmapModel() 的聚类顺序与颜色：行（Feature）= 角度扇区，
@@ -2621,9 +2711,21 @@
   }
   galleryHeatmap=function patchedPublicationHeatmap(W,H){
     const s=ensureHeatmapSciSettings(),m=heatmapModel();if(!m.rowLabels.length||!m.colLabels.length)return'';
+    if(m.correlation)return correlationHeatmapSvg(W,H,s,m);
     if(s.heatmapBeautyStyle==='circular')return circularHeatmapSvg(W,H,s,m);
-    return m.correlation?correlationHeatmapSvg(W,H,s,m):clusteredHeatmapSvg(W,H,s,m);
+    return clusteredHeatmapSvg(W,H,s,m);
   };
+  // 美化面板里的 Mantel 表格输入：边输入边重绘热图（不重建面板，避免输入焦点丢失）。
+  if(!window.__hmMantelInputBound){
+    window.__hmMantelInputBound=true;
+    document.addEventListener('input',e=>{
+      const el=e.target;if(!el||!el.matches||!el.matches('[data-mantel-table]'))return;
+      if(state.chart.mode!=='gallery'||state.gallery.type!=='heatmap')return;
+      state.gallery.settings.heatmapMantelTable=el.value;
+      clearTimeout(window.__hmMantelTimer);
+      window.__hmMantelTimer=setTimeout(()=>{try{renderGalleryStudioCanvas()}catch(_e){}},180);
+    });
+  }
 
   ensureHeatmapSciSettings();
 })();
