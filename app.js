@@ -459,7 +459,7 @@ const defaultChartSettings = {
   lineWidth:2.1, markerSize:4.7, markerShape:'circle', markerFill:'white', lineMode:'straight', lineOffset:0,
   barGap:3, categoryWidth:.72, barOpacity:.96, barBorderWidth:.55, barBorderColorMode:'auto', barBorderColor:'#000000', barLineMode:false,barLineWidth:1.8,barLineMarker:true,
   seriesSubEnabled:false, seriesSubGap:10, seriesSubAutoSize:6,
-  errorWidth:1.15, errorCap:10, errorColorMode:'series', errorXOffset:0, errorCustomValue:0.3, customPointErrors:{},
+  errorBarVisible:true, errorWidth:1.15, errorCap:10, errorColorMode:'series', errorXOffset:0, errorCustomValue:0.3, customPointErrors:{},
   legendSize:12, legendVisible:true, legendOrientation:'horizontal', legendColumns:3, legendSymbol:'auto', legendSwatchRatio:1.6, legendSwatchBorder:false, legendColor:'#263238',
   legendFrameStyle:'solid', legendFrameWidth:1, legendFrameColor:'#7d898f', legendFrameRadius:2, legendFrameFill:'#ffffff',
   legendShadow:true, legendShadowX:2, legendShadowY:3, legendShadowBlur:3, legendShadowOpacity:.28,
@@ -587,7 +587,7 @@ const SSP_CHART_PRESET_BASE = {
   legendShadow:true,legendShadowX:2,legendShadowY:3,legendShadowBlur:3,legendShadowOpacity:.28,
   lineWidth:2.1,markerSize:4.7,markerShape:'circle',markerFill:'white',lineMode:'straight',
   barGap:0,categoryWidth:.59,barOpacity:.96,barBorderWidth:0,barBorderColorMode:'auto',barBorderColor:'#000000',barLineMode:false,barLineWidth:1.8,barLineMarker:true,
-  errorWidth:1.3,errorCap:10,errorColorMode:'black',errorXOffset:0,
+  errorBarVisible:true,errorWidth:1.3,errorCap:10,errorColorMode:'black',errorXOffset:0,
   letters:true,letterScheme:'within',postHoc:'duncan',letterSize:15,letterWeight:400,letterOffset:8
 };
 const SSP_CHART_STYLE_PRESETS = {
@@ -3967,17 +3967,19 @@ function renderBar3D(W,H,xvals,gs,colors,b){
     if(s.b3ShowValues){
       const pv=P(cx,yTop,k+tD/2);
       let vy=pv[1]-6;
-      if(s.errorType&&d.error!=null)vy-=Math.abs(P(cx,yN(d.mean+d.error),k+tD/2)[1]-pv[1])+4;
+      if(s.errorBarVisible!==false&&s.errorType&&d.error!=null)vy-=Math.abs(P(cx,yN(d.mean+d.error),k+tD/2)[1]-pv[1])+4;
       out+=`<text data-object="series" data-series="${k}" class="chart-object" x="${pv[0].toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-size="${s.b3ValueSize||12}" fill="${s.wfZLabelColor||s.yTickColor||'#333'}" pointer-events="none">${formatAxisNumber(d.mean,Number(s.b3ValueDecimals)||0,1,false)}</text>`;
     }
-    // 误差棒与显著性字母（贴在柱顶前缘中点）
-    if(s.errorType&&d.error!=null){
-      const midTop=[(tF[0]+tR[0])/2,(tF[1]+tR[1])/2];
-      const ePx=Math.abs(P(cx,yN(d.mean+d.error),k)[1]-midTop[1]),cap=s.errorCap/2;
+    // 误差棒与显著性字母（贴在柱顶前缘中点）；关闭误差棒时字母仍显示在柱顶上方。
+    const hasErr=!!(s.errorBarVisible!==false&&s.errorType&&d.error!=null);
+    const midTop=[(tF[0]+tR[0])/2,(tF[1]+tR[1])/2];
+    let ePx=0;
+    if(hasErr){
+      ePx=Math.abs(P(cx,yN(d.mean+d.error),k)[1]-midTop[1]);const cap=s.errorCap/2;
       const ec=valMode?s.axisColor:(s.errorColorMode==='black'?s.axisColor:r.c);
       out+=`<path data-object="error" data-series="${k}" class="chart-object" d="M${midTop[0].toFixed(1)},${(midTop[1]-ePx).toFixed(1)}V${(midTop[1]+ePx).toFixed(1)}M${(midTop[0]-cap).toFixed(1)},${(midTop[1]-ePx).toFixed(1)}H${(midTop[0]+cap).toFixed(1)}M${(midTop[0]-cap).toFixed(1)},${(midTop[1]+ePx).toFixed(1)}H${(midTop[0]+cap).toFixed(1)}" fill="none" stroke="${ec}" stroke-width="${s.errorWidth}" pointer-events="none"/>`;
-      if(s.letters&&d.letter)out+=letterSvg(midTop[0],midTop[1]-ePx-s.letterOffset,d.letter,d.x,d.group);
     }
+    if(s.letters&&d.letter)out+=letterSvg(midTop[0],midTop[1]-ePx-s.letterOffset,d.letter,d.x,d.group);
   });
   // 4b) 坐标轴重绘：永远压在柱体之上，柱边框颜色/半透明柱不会遮住坐标轴
   // v1.9.65：Z 轴棱单独成组，粗细由「Z 轴粗细」控制（0＝跟随坐标轴粗细）
@@ -4082,15 +4084,16 @@ function renderNormalPlot(W,H,M,plotW,plotH,xvals,gs,colors,b){
     gs.forEach((g,gi)=>{
       const pts=model.byGroup.get(String(g))||[],c=colors[gi%colors.length],positions=pts.map(d=>{const idx=model.xIndex.get(String(d.x))??0;return{d,xx:xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy:y(d.mean)}}),coords=positions.map(p=>[p.xx,p.yy]);
       if(coords.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${seriesPath(coords)}" fill="none" stroke="${c}" stroke-width="${getSeriesStyle(gi).lineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
-      if(isLineChart()&&positions.length){let errorPath='';positions.forEach(p=>{const e=Math.abs(y(p.d.mean+p.d.error)-p.yy),cap=s.errorCap/2;errorPath+=`M${p.xx},${p.yy-e}V${p.yy+e}M${p.xx-cap},${p.yy-e}H${p.xx+cap}M${p.xx-cap},${p.yy+e}H${p.xx+cap}`});const errorColor=s.errorColorMode==='black'?s.axisColor:c;out+=`<path data-object="error" data-series="${gi}" class="chart-object" d="${errorPath}" fill="none" stroke="${errorColor}" stroke-width="${s.errorWidth}"/>`}
+      const showErr=s.errorBarVisible!==false;
+      if(showErr&&isLineChart()&&positions.length){let errorPath='';positions.forEach(p=>{const e=Math.abs(y(p.d.mean+p.d.error)-p.yy),cap=s.errorCap/2;errorPath+=`M${p.xx},${p.yy-e}V${p.yy+e}M${p.xx-cap},${p.yy-e}H${p.xx+cap}M${p.xx-cap},${p.yy+e}H${p.xx+cap}`});const errorColor=s.errorColorMode==='black'?s.axisColor:c;out+=`<path data-object="error" data-series="${gi}" class="chart-object" d="${errorPath}" fill="none" stroke="${errorColor}" stroke-width="${s.errorWidth}"/>`}
       if(seriesMarkersVisible()&&getSeriesStyle(gi).showMarker!==false)positions.forEach(p=>out+=markerSvg(p.xx,p.yy,c,gi));
-      if(isLineChart()&&s.letters)positions.forEach(p=>{if(p.d.letter){const e=Math.abs(y(p.d.mean+p.d.error)-p.yy);out+=letterSvg(p.xx,p.yy-e-s.letterOffset,p.d.letter,p.d.x,p.d.group)}});
+      if(isLineChart()&&s.letters)positions.forEach(p=>{if(p.d.letter){const e=showErr?Math.abs(y(p.d.mean+p.d.error)-p.yy):0;out+=letterSvg(p.xx,p.yy-e-s.letterOffset,p.d.letter,p.d.x,p.d.group)}});
     });
   }else{
     const groupW=xStep*s.categoryWidth,subL=seriesSubLayout(gs,groupW),barW=subL.barW;
     xvals.forEach((x,i)=>gs.forEach((g,gi)=>{const d=model.byKey.get(`${String(x)}${String(g)}`);if(!d)return;const w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off,yy=y(d.mean),base=y(Math.max(b.min,0)),barBottom=base,h=Math.max(0,barBottom-yy),c=colors[gi%colors.length];
       out+=`<rect data-object="series" data-series="${gi}" class="chart-object" x="${xx}" y="${yy}" width="${w}" height="${h}" fill="${c}" fill-opacity="${s.barOpacity}" stroke="${barStrokeColor(c)}" stroke-width="${s.barBorderWidth}"/>`;
-      const cx=xx+w/2,e=Math.abs(y(d.mean+d.error)-yy);out+=errorSvg(cx,yy,e,c,gi);if(s.letters&&d.letter)out+=letterSvg(cx,yy-e-s.letterOffset,d.letter,d.x,d.group);
+      const cx=xx+w/2,showErr=s.errorBarVisible!==false,e=showErr?Math.abs(y(d.mean+d.error)-yy):0;if(showErr)out+=errorSvg(cx,yy,e,c,gi);if(s.letters&&d.letter)out+=letterSvg(cx,yy-e-s.letterOffset,d.letter,d.x,d.group);
     }));
     if(s.barLineMode){gs.forEach((g,gi)=>{if(getSeriesStyle(gi).barLine===false)return;const c=colors[gi%colors.length],pts=[];xvals.forEach((x,i)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off;pts.push([xx+w/2,y(d.mean)])});if(pts.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')}" fill="none" stroke="${c}" stroke-width="${s.barLineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;if(s.barLineMarker)pts.forEach(p=>out+=markerSvg(p[0],p[1],c,gi))})}
   }
@@ -4124,13 +4127,13 @@ function renderBrokenPlot(W,H,M,plotW,plotH,xvals,gs,colors){
     xvals.forEach((x,i)=>gs.forEach((g,gi)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const c=colors[gi%colors.length],w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off,cx=xx+w/2;
       const yb0=yMap(0),yb1=yMap(d.mean),top=Math.min(yb0,yb1),bh=Math.abs(yb1-yb0);
       out+=`<rect data-object="series" data-series="${gi}" class="chart-object" x="${xx}" y="${top}" width="${w}" height="${bh}" fill="${c}" fill-opacity="${s.barOpacity}" stroke="${barStrokeColor(c)}" stroke-width="${s.barBorderWidth}"/>`;
-      const e=Math.abs(yMap(d.mean+d.error)-yb1);out+=errorSvg(cx,yb1,e,c,gi);
+      const showErr=s.errorBarVisible!==false,e=showErr?Math.abs(yMap(d.mean+d.error)-yb1):0;if(showErr)out+=errorSvg(cx,yb1,e,c,gi);
       if(s.letters&&d.letter)out+=letterSvg(cx,yb1-e-s.letterOffset,d.letter,d.x,d.group);
     }));
     if(s.barLineMode){gs.forEach((g,gi)=>{if(getSeriesStyle(gi).barLine===false)return;const c=colors[gi%colors.length],pts=[];xvals.forEach((x,i)=>{const d=model.byKey.get(`${String(x)}\u0001${String(g)}`);if(!d)return;const w=Math.max(1,barW-s.barGap),xx=M.l+(i+.5)*xStep+subL.slots[gi].off;pts.push([xx+w/2,yMap(d.mean)])});if(pts.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')}" fill="none" stroke="${c}" stroke-width="${s.barLineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;if(s.barLineMarker)pts.forEach(p=>out+=markerSvg(p[0],p[1],c,gi))})}
   }else{
     gs.forEach((g,gi)=>{const c=colors[gi%colors.length],pts=model.byGroup.get(String(g))||[],coords=[];
-      pts.forEach(d=>{const idx=model.xIndex.get(String(d.x))??0,xx=xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy=yMap(d.mean);coords.push([xx,yy]);const e=Math.abs(yMap(d.mean+d.error)-yy);if(isLineChart())out+=errorSvg(xx,yy,e,c,gi);if(seriesMarkersVisible())out+=markerSvg(xx,yy,c,gi);if(isLineChart()&&s.letters&&d.letter)out+=letterSvg(xx,yy-e-s.letterOffset,d.letter,d.x,d.group)});
+      pts.forEach(d=>{const idx=model.xIndex.get(String(d.x))??0,xx=xCfg?xCfg.pos(Number(convertXValue(d.x))):xBaseAt(idx,xStep,M),yy=yMap(d.mean);coords.push([xx,yy]);const showErr=s.errorBarVisible!==false,e=showErr?Math.abs(yMap(d.mean+d.error)-yy):0;if(isLineChart()&&showErr)out+=errorSvg(xx,yy,e,c,gi);if(seriesMarkersVisible())out+=markerSvg(xx,yy,c,gi);if(isLineChart()&&s.letters&&d.letter)out+=letterSvg(xx,yy-e-s.letterOffset,d.letter,d.x,d.group)});
       if(coords.length>1)out+=`<path data-object="series" data-series="${gi}" class="chart-object" d="${seriesPath(coords)}" fill="none" stroke="${c}" stroke-width="${getSeriesStyle(gi).lineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
     });
   }
@@ -4602,7 +4605,7 @@ function renderProperties(){
     ..._barBorderColor,
     ...(_t==='bar'?[checkField('barLineMode','柱线组合（柱顶叠加均值趋势线）'),checkField(`series:${idx}:barLine`,'本系列趋势折线'),rangeField('barLineWidth','趋势线粗细',.8,5,.1),checkField('barLineMarker','趋势线数据点')]:[])
   ])+`<div class="hint">每条系列的颜色、线宽、标记形状和填充均独立保存。曲线图固定采用平滑连接，且不绘制误差棒和显著性字母。</div>`+(_t==='bar'?seriesSubGroupBlock():'')+paletteBlock();}
-  else if(id==='error'){name='误差棒';const et=getSettingValue('errorType');const isCustom=et==='custom',isPoint=et==='custom-point';const ef=[selectField('errorType','误差棒类型',[['sd','Mean ± SD'],['se','Mean ± SEM'],['ci','Mean ± 95% CI'],['custom','自定义固定值'],['custom-point','逐点自定义（在线表格）']])];if(isCustom)ef.push(numberField('errorCustomValue','单侧误差长度',0,null,.0001));ef.push(rangeField('errorWidth','线条粗细',.5,4,.1),rangeField('errorCap','端帽宽度',2,28,1),selectField('errorColorMode','颜色',[['series','跟随系列颜色'],['black','统一黑色']]));html=fieldGroup(ef)+(isCustom?'<div class="hint">每根柱子的误差棒上下各延伸你填写的长度，单位与 Y 轴一致。</div>':'')+(isPoint?customPointErrorTable()+'<div class="hint">在每个数据点一行的表格里填单侧误差长度，留空按 0 处理；各点误差相互独立。</div>':'<div class="hint">想逐根柱子手动填写误差长度时，把“误差棒类型”切换为“逐点自定义（在线表格）”，下方会出现可粘贴、可逐个填写的表格；分组柱状图、折线图和 3D 柱状图都支持。</div>');}
+  else if(id==='error'){name='误差棒';const et=getSettingValue('errorType');const isCustom=et==='custom',isPoint=et==='custom-point';const ef=[checkField('errorBarVisible','显示误差棒'),selectField('errorType','误差棒类型',[['sd','Mean ± SD'],['se','Mean ± SEM'],['ci','Mean ± 95% CI'],['custom','自定义固定值'],['custom-point','逐点自定义（在线表格）']])];if(isCustom)ef.push(numberField('errorCustomValue','单侧误差长度',0,null,.0001));ef.push(rangeField('errorWidth','线条粗细',.5,4,.1),rangeField('errorCap','端帽宽度',2,28,1),selectField('errorColorMode','颜色',[['series','跟随系列颜色'],['black','统一黑色']]));html=fieldGroup(ef)+(isCustom?'<div class="hint">每根柱子的误差棒上下各延伸你填写的长度，单位与 Y 轴一致。</div>':'')+(isPoint?customPointErrorTable()+'<div class="hint">在每个数据点一行的表格里填单侧误差长度，留空按 0 处理；各点误差相互独立。</div>':'<div class="hint">想逐根柱子手动填写误差长度时，把“误差棒类型”切换为“逐点自定义（在线表格）”，下方会出现可粘贴、可逐个填写的表格；分组柱状图、折线图和 3D 柱状图都支持。</div>');}
   else if(id==='legend'){name='图例内容';
     html=fieldGroup([checkField('legendVisible','显示图例'),selectField('legendSymbol','图例符号',[['auto','自动'],['line','线条'],['swatch','色块']]),colorField('legendColor','图例文字颜色'),rangeField('legendSwatchRatio','色块宽高比',.6,5,.1),checkField('legendSwatchBorder','色块边框跟随柱体'),numberLegendField('x','水平位置'),numberLegendField('y','垂直位置'),rangeField('legendSize','字号',8,48,1),orientationButtonField('legendOrientation','排列方向'),rangeField('legendColumns','横向图例列数',1,6,1)])+`<div class="hint">图例内容可以直接拖动。「自动」表示柱状图用色块、折线/曲线/瀑布图用线条。色块宽高比控制色块的宽/高，1 为正方形，默认 1.6。勾选「色块边框跟随柱体」后，图例色块会使用与柱子相同的边框颜色和粗细。</div>`;}
   else if(id==='legend-frame'){name='图例边框';html=fieldGroup([
@@ -4652,7 +4655,7 @@ function annCheckField(k,l){const ann=annotationById(currentAnnotationState().se
 
 function fieldGroup(items){return items.join('')}
 function fieldWrap(label,key,input){return`<div class="field"><label><span>${label}</span><output data-out="${key}">${displaySetting(key)}</output></label>${input}</div>`}
-function getSettingValue(k){
+function getSettingValue(k){if(k==='errorBarVisible')return state.chart.settings.errorBarVisible!==false;
   if(k.startsWith('palette:'))return state.chart.palette[Number(k.split(':')[1])];
   if(k.startsWith('legend:'))return state.chart.legend[k.split(':')[1]];
   if(k.startsWith('legendFrame:'))return state.chart.legendFrame[k.split(':')[1]];
