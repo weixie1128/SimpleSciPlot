@@ -686,7 +686,7 @@
         state.gallery.settings.heatmapMode = 'correlation';
         return originalProcessGalleryImported(matrixToObjects(matrix), source);
       }
-      // v0.24.1: 用户已明确选择“圆形气泡（Corrplot）”时，导入数据不再
+      // v0.24.1: 用户已明确选择“气泡热图（Corrplot）”时，导入数据不再
       // 因首列名称（Feature/特征等）被自动改回聚类热图。
       const hmSt = state.gallery.settings;
       const explicitCorrplot = hmSt.heatmapCellStyle === 'circle' && hmSt.heatmapShowStars && hmSt.heatmapMode === 'correlation';
@@ -833,8 +833,9 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'heatmapTemplateChooser';
-      box.style.cssText = 'margin-top:12px;padding:10px 12px;border:1px solid #d8e1de;border-radius:8px;background:#f8fbfa;display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
-      box.innerHTML = '<b style="font-size:13px">热图数据类型</b><select id="heatmapTemplateModeSelect" style="min-width:340px;max-width:480px;padding:7px 9px;border:1px solid #c8d2ce;border-radius:6px;background:#fff"><option value="correlation">相关性热图：样本 × 多变量（Pearson / Spearman 相关矩阵）</option><option value="corrplot">相关性热图：圆形气泡 Corrplot（带显著性星号）</option><option value="clustered">聚类热图：Feature × Sample（可双侧树状图）</option></select><small style="flex-basis:100%;color:#687783">相关性热图 = 样本 × 多变量；Corrplot = 圆形 + 显著性星号；聚类热图 = Feature × Sample 宽矩阵。</small>';
+      box.style.cssText = 'flex:1 1 100%;width:100%;box-sizing:border-box;margin-top:12px;padding:10px 12px;border:1px solid #d8e1de;border-radius:8px;background:#f8fbfa;display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
+      box.innerHTML = '<b style="font-size:13px">热图数据类型</b><select id="heatmapTemplateModeSelect" style="flex:1 1 240px;min-width:0;max-width:480px;padding:7px 9px;border:1px solid #c8d2ce;border-radius:6px;background:#fff"><option value="correlation">相关性热图：样本 × 多变量（Pearson / Spearman 相关矩阵）</option><option value="corrplot">相关性热图：气泡 Corrplot（带显著性星号）</option><option value="clustered">聚类热图：Feature × Sample（可双侧树状图）</option></select><small style="flex-basis:100%;color:#687783">相关性热图 = 样本 × 多变量；Corrplot = 气泡矩阵 + 显著性星号；聚类热图 = Feature × Sample 宽矩阵。</small>';
+      card.style.flexWrap = 'wrap';
       const first = card.querySelector('div');
       if (first && first.nextSibling) card.insertBefore(box, first.nextSibling); else card.appendChild(box);
       const select = box.querySelector('#heatmapTemplateModeSelect');
